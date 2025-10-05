@@ -10,8 +10,9 @@ import javax.xml.parsers.DocumentBuilder;
 import javax.xml.parsers.DocumentBuilderFactory;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Utility class to track line numbers for XML elements
@@ -22,6 +23,7 @@ public class XmlLineNumberTracker {
     private static final Logger logger = LoggingConfig.getLogger(XmlLineNumberTracker.class);
     
     private final Map<String, Integer> tagLineNumbers = new HashMap<>();
+    private final Map<String, java.util.List<TagOccurrence>> tagOccurrences = new HashMap<>();
     private final String originalXml;
     
     public XmlLineNumberTracker(String xmlContent) {
@@ -41,16 +43,17 @@ public class XmlLineNumberTracker {
             String[] lines = originalXml.split("\r?\n");
             
             for (int i = 0; i < lines.length; i++) {
-                String line = lines[i].trim();
+                String line = lines[i];
                 int lineNumber = i + 1; // 1-based line numbering
                 
                 // Look for opening tags
-                if (line.contains("<") && !line.startsWith("<!--") && !line.startsWith("<?")) {
+                if (line.contains("<") && !line.trim().startsWith("<!--") && !line.trim().startsWith("<?")) {
                     extractTagsFromLine(line, lineNumber);
                 }
             }
             
             logger.debug("Built line number map with {} entries", tagLineNumbers.size());
+            logger.debug("Built tag occurrences map with {} unique tags", tagOccurrences.size());
             
         } catch (Exception e) {
             logger.error("Failed to build line number map", e);
@@ -61,30 +64,47 @@ public class XmlLineNumberTracker {
      * Extract tag names from a line and map them to line numbers
      */
     private void extractTagsFromLine(String line, int lineNumber) {
-        // Simple regex to find opening tags
-        String[] parts = line.split("<");
+        // Look for opening tags - both self-closing and regular
+        Pattern openingTagPattern = Pattern.compile("<([^/!?][^>\\s]*)(?:\\s[^>]*)?/?>");
+        Matcher matcher = openingTagPattern.matcher(line);
         
-        for (String part : parts) {
-            if (part.contains(">")) {
-                String tagPart = part.substring(0, part.indexOf(">"));
-                
-                // Skip closing tags and self-closing tags processing for line mapping
-                if (!tagPart.startsWith("/") && !tagPart.trim().isEmpty()) {
-                    // Extract tag name (remove attributes)
-                    String tagName = tagPart.split("\\s+")[0].trim();
-                    
-                    // Remove namespace prefix if present
-                    if (tagName.contains(":")) {
-                        tagName = tagName.substring(tagName.lastIndexOf(":") + 1);
-                    }
-                    
-                    if (!tagName.isEmpty()) {
-                        tagLineNumbers.put(tagName.toLowerCase(), lineNumber);
-                        logger.debug("Mapped tag '{}' to line {}", tagName, lineNumber);
-                    }
+        while (matcher.find()) {
+            String tagName = matcher.group(1);
+            
+            if (tagName != null && !tagName.trim().isEmpty()) {
+                // Remove namespace prefix if present
+                if (tagName.contains(":")) {
+                    tagName = tagName.substring(tagName.lastIndexOf(":") + 1);
                 }
+                
+                // Try to extract value for this tag
+                String value = extractValueForTag(line, tagName);
+                
+                // Store in simple map (for backward compatibility)
+                tagLineNumbers.put(tagName.toLowerCase(), lineNumber);
+                
+                // Store in detailed occurrences map
+                tagOccurrences.computeIfAbsent(tagName.toLowerCase(), k -> new ArrayList<>())
+                    .add(new TagOccurrence(tagName, value, lineNumber));
+                
+                logger.debug("Mapped tag '{}' with value '{}' to line {}", tagName, value, lineNumber);
             }
         }
+    }
+    
+    /**
+     * Extract value for a specific tag from a line
+     */
+    private String extractValueForTag(String line, String tagName) {
+        // Look for pattern: <tagName>value</tagName>
+        Pattern valuePattern = Pattern.compile("<" + Pattern.quote(tagName) + "(?:\\s[^>]*)?>([^<]*)</" + Pattern.quote(tagName) + ">");
+        Matcher matcher = valuePattern.matcher(line);
+        
+        if (matcher.find()) {
+            return matcher.group(1).trim();
+        }
+        
+        return ""; // No value found or self-closing tag
     }
     
     /**
@@ -136,35 +156,76 @@ public class XmlLineNumberTracker {
      * Find line number by searching for tag in context
      */
     public int findLineNumberInContext(String tagName, String value, String parentPath) {
-        if (originalXml == null) {
+        if (tagName == null || tagName.trim().isEmpty()) {
             return -1;
         }
         
-        String[] lines = originalXml.split("\r?\n");
+        String normalizedTagName = tagName.toLowerCase();
+        List<TagOccurrence> occurrences = tagOccurrences.get(normalizedTagName);
         
-        // Look for the tag with specific value
-        for (int i = 0; i < lines.length; i++) {
-            String line = lines[i];
-            
-            // Check if this line contains the tag
-            if (line.contains("<" + tagName) || line.contains("<" + tagName + ">") || 
-                line.contains("<" + tagName + " ")) {
-                
-                // If we have a value, try to match it
-                if (value != null && !value.trim().isEmpty()) {
-                    // Look for the value in this line or nearby lines
-                    if (line.contains(value) || 
-                        (i + 1 < lines.length && lines[i + 1].contains(value))) {
-                        return i + 1;
-                    }
-                } else {
-                    // No value to match, return first occurrence
-                    return i + 1;
+        if (occurrences == null || occurrences.isEmpty()) {
+            return getLineNumber(tagName);
+        }
+        
+        // If we have a specific value to match (and it's not null/empty)
+        if (value != null && !value.trim().isEmpty() && !"null".equals(value)) {
+            for (TagOccurrence occurrence : occurrences) {
+                if (value.equals(occurrence.value)) {
+                    logger.debug("Found exact match for tag '{}' with value '{}' at line {}", 
+                               tagName, value, occurrence.lineNumber);
+                    return occurrence.lineNumber;
                 }
             }
         }
         
-        // Fallback to basic line number
-        return getLineNumber(tagName);
+        // For null/empty values, try to find empty tags first
+        if (value == null || value.trim().isEmpty() || "null".equals(value)) {
+            for (TagOccurrence occurrence : occurrences) {
+                if (occurrence.value == null || occurrence.value.trim().isEmpty()) {
+                    if (!occurrence.used) {
+                        occurrence.used = true;
+                        logger.debug("Found empty tag match for '{}' at line {}", tagName, occurrence.lineNumber);
+                        return occurrence.lineNumber;
+                    }
+                }
+            }
+        }
+        
+        // If no exact value match or no value specified, return the first occurrence
+        // But try to find unused occurrences first
+        for (TagOccurrence occurrence : occurrences) {
+            if (!occurrence.used) {
+                occurrence.used = true; // Mark as used
+                logger.debug("Found unused occurrence for tag '{}' at line {}", tagName, occurrence.lineNumber);
+                return occurrence.lineNumber;
+            }
+        }
+        
+        // All occurrences used, return the first one
+        logger.debug("All occurrences used, returning first for tag '{}' at line {}", 
+                   tagName, occurrences.get(0).lineNumber);
+        return occurrences.get(0).lineNumber;
+    }
+    
+    /**
+     * Helper class to track individual tag occurrences
+     */
+    private static class TagOccurrence {
+        final String tagName;
+        final String value;
+        final int lineNumber;
+        boolean used = false;
+        
+        TagOccurrence(String tagName, String value, int lineNumber) {
+            this.tagName = tagName;
+            this.value = value;
+            this.lineNumber = lineNumber;
+        }
+        
+        @Override
+        public String toString() {
+            return String.format("TagOccurrence{tagName='%s', value='%s', lineNumber=%d, used=%s}", 
+                               tagName, value, lineNumber, used);
+        }
     }
 }

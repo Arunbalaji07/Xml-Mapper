@@ -4,17 +4,12 @@ import com.arun.xml_converter.config.LoggingConfig;
 import com.arun.xml_converter.interfaces.CodeEditor;
 import com.arun.xml_converter.interfaces.NavigationService;
 import com.arun.xml_converter.model.XmlTag;
+import com.arun.xml_converter.util.XmlLineNumberTracker;
 import org.slf4j.Logger;
 import org.springframework.stereotype.Service;
-import org.w3c.dom.Element;
-import org.w3c.dom.Node;
-import org.w3c.dom.NodeList;
 
-import javax.xml.parsers.DocumentBuilder;
-import javax.xml.parsers.DocumentBuilderFactory;
-import java.io.ByteArrayInputStream;
-import java.util.ArrayList;
-import java.util.List;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Service for navigation within XML editors
@@ -29,13 +24,26 @@ public class NavigationServiceImpl implements NavigationService {
     @Override
     public void navigateToTagInEditor(XmlTag tag, CodeEditor editor, String editorName) {
         try {
-            logger.debug("Navigating to tag '{}' in {} editor", tag.getTagName(), editorName);
+            logger.debug("Navigating to tag '{}' with value '{}' at line {} in {} editor", 
+                        tag.getTagName(), tag.getValue(), tag.getLineNumber(), editorName);
             
+            // If we have a line number from the tag, use it directly for more accuracy
+            if (tag.getLineNumber() > 0) {
+                boolean success = navigateToLine(tag.getLineNumber(), editor, editorName);
+                if (success) {
+                    logger.debug("Successfully navigated to line {} for tag '{}'", 
+                               tag.getLineNumber(), tag.getTagName());
+                    return;
+                }
+            }
+            
+            // Fallback: try to find the tag by content matching
             String content = editor.getTextContent();
             String tagName = tag.getTagName();
+            String tagValue = tag.getValue();
             
-            // Find the tag position with value matching
-            int tagPosition = findTagPositionWithValue(content, tagName, tag.getParentPath(), tag.getValue());
+            // Find the exact tag position using value-based matching
+            int tagPosition = findExactTagPosition(content, tagName, tagValue);
             
             if (tagPosition >= 0) {
                 // Find the tag name boundaries for selection
@@ -51,9 +59,10 @@ public class NavigationServiceImpl implements NavigationService {
                     editor.navigateToPosition(tagPosition);
                 }
                 
-                logger.debug("Successfully navigated to tag '{}' at position {}", tagName, tagPosition);
+                logger.debug("Successfully navigated to tag '{}' with value '{}' at position {}", 
+                           tagName, tagValue, tagPosition);
             } else {
-                logger.warn("Could not find tag '{}' in {}", tagName, editorName);
+                logger.warn("Could not find tag '{}' with value '{}' in {}", tagName, tagValue, editorName);
             }
         } catch (Exception e) {
             logger.error("Error navigating to tag '{}' in {}", tag.getTagName(), editorName, e);
@@ -61,171 +70,125 @@ public class NavigationServiceImpl implements NavigationService {
     }
     
     /**
-     * Find the position of a tag in XML content using exact path and value matching
+     * Find the exact position of a tag with specific value in XML content
      */
-    private int findTagPositionWithValue(String content, String tagName, String parentPath, String expectedValue) {
-        logger.debug("Searching for tag '{}' with parent path '{}' and value '{}'", tagName, parentPath, expectedValue);
+    private int findExactTagPosition(String content, String tagName, String expectedValue) {
+        logger.debug("Searching for tag '{}' with value '{}'", tagName, expectedValue);
         
-        try {
-            String cleanContent = cleanXmlContent(content);
-            if (cleanContent == null || cleanContent.trim().isEmpty()) {
-                return findTagPositionFallback(content, tagName);
-            }
-            
-            DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
-            factory.setNamespaceAware(true);
-            DocumentBuilder builder = factory.newDocumentBuilder();
-            
-            // Suppress XML parser error output
-            builder.setErrorHandler(new org.xml.sax.ErrorHandler() {
-                @Override
-                public void warning(org.xml.sax.SAXParseException exception) {}
-                @Override
-                public void error(org.xml.sax.SAXParseException exception) throws org.xml.sax.SAXException {
-                    throw exception;
-                }
-                @Override
-                public void fatalError(org.xml.sax.SAXParseException exception) throws org.xml.sax.SAXException {
-                    throw exception;
-                }
-            });
-            
-            ByteArrayInputStream inputStream = new ByteArrayInputStream(cleanContent.getBytes("UTF-8"));
-            org.w3c.dom.Document doc = builder.parse(inputStream);
-            
-            List<TagPosition> matchingTags = findTagsByPathAndValue(doc.getDocumentElement(), tagName, 
-                                                                   parentPath, expectedValue, "", content);
-            
-            if (!matchingTags.isEmpty()) {
-                TagPosition match = matchingTags.get(0);
-                logger.debug("Found exact match at position: {}", match.position);
-                return match.position;
-            }
-            
-        } catch (Exception e) {
-            logger.debug("Error in XML parsing for navigation, using fallback: {}", e.getMessage());
+        if (content == null || tagName == null) {
+            return -1;
         }
         
-        return findTagPositionFallback(content, tagName);
+        // If we have a specific value to match (and it's not null/empty), find the exact tag
+        if (expectedValue != null && !expectedValue.trim().isEmpty() && !"null".equals(expectedValue)) {
+            return findTagWithValue(content, tagName, expectedValue);
+        }
+        
+        // For null/empty values or SOAP XML tags, find empty tags or first occurrence
+        if (expectedValue == null || expectedValue.trim().isEmpty() || "null".equals(expectedValue)) {
+            return findEmptyTagOccurrence(content, tagName);
+        }
+        
+        // Fallback: find first occurrence
+        return findFirstTagOccurrence(content, tagName);
     }
     
     /**
-     * Recursively find tags by their exact path and value
+     * Find a tag with a specific value
      */
-    private List<TagPosition> findTagsByPathAndValue(Element element, String targetTag, String targetPath, 
-                                                    String expectedValue, String currentPath, String content) {
-        List<TagPosition> matches = new ArrayList<>();
+    private int findTagWithValue(String content, String tagName, String value) {
+        // Pattern to match: <tagName>value</tagName> or <tagName ...>value</tagName>
+        String pattern = "<" + Pattern.quote(tagName) + "(?:\\s[^>]*)?>\\s*" + Pattern.quote(value) + "\\s*</" + Pattern.quote(tagName) + ">";
+        Pattern regex = Pattern.compile(pattern);
+        Matcher matcher = regex.matcher(content);
         
-        String tagName = element.getLocalName() != null ? element.getLocalName() : element.getNodeName();
-        String fullPath = currentPath.isEmpty() ? tagName : currentPath + " > " + tagName;
-        
-        boolean isTargetTag = tagName.equals(targetTag);
-        boolean isCorrectPath = targetPath == null || targetPath.isEmpty() || currentPath.equals(targetPath);
-        
-        String elementValue = element.getTextContent() != null ? element.getTextContent().trim() : "";
-        boolean isCorrectValue = expectedValue == null || expectedValue.isEmpty() || elementValue.equals(expectedValue);
-        
-        if (isTargetTag && isCorrectPath && isCorrectValue) {
-            int position = findTagPositionInContent(content, element, fullPath);
-            if (position >= 0) {
-                matches.add(new TagPosition(position, fullPath, tagName));
-            }
+        if (matcher.find()) {
+            logger.debug("Found tag '{}' with value '{}' at position {}", tagName, value, matcher.start());
+            return matcher.start();
         }
         
-        // Recursively search child elements
-        NodeList children = element.getChildNodes();
-        for (int i = 0; i < children.getLength(); i++) {
-            Node child = children.item(i);
-            if (child.getNodeType() == Node.ELEMENT_NODE) {
-                matches.addAll(findTagsByPathAndValue((Element) child, targetTag, targetPath, 
-                                                    expectedValue, fullPath, content));
-            }
-        }
-        
-        return matches;
+        // Fallback: try to find tag and value separately but close to each other
+        return findTagNearValue(content, tagName, value);
     }
     
     /**
-     * Find the exact position of a specific element in the content string
+     * Find a tag that appears near a specific value
      */
-    private int findTagPositionInContent(String content, Element element, String path) {
-        String tagName = element.getLocalName() != null ? element.getLocalName() : element.getNodeName();
+    private int findTagNearValue(String content, String tagName, String value) {
+        String[] lines = content.split("\r?\n");
         
-        String[] patterns = {
-            "<" + tagName + ">",
-            "<" + tagName + " ",
-            "<" + tagName + "/>",
-            "<p:" + tagName + ">",
-            "<p:" + tagName + " ",
-            "<p:" + tagName + "/>",
-            ":" + tagName + ">",
-            ":" + tagName + " ",
-            ":" + tagName + "/>"
+        for (int i = 0; i < lines.length; i++) {
+            String line = lines[i];
+            
+            // Check if this line contains both the tag and the value
+            if (line.contains("<" + tagName) && line.contains(value)) {
+                int tagStart = line.indexOf("<" + tagName);
+                if (tagStart >= 0) {
+                    // Calculate absolute position in content
+                    int lineStartPos = 0;
+                    for (int j = 0; j < i; j++) {
+                        lineStartPos += lines[j].length() + 1; // +1 for newline
+                    }
+                    return lineStartPos + tagStart;
+                }
+            }
+        }
+        
+        return findFirstTagOccurrence(content, tagName);
+    }
+    
+    /**
+     * Find empty tag occurrence (for SOAP XML with null/empty values)
+     */
+    private int findEmptyTagOccurrence(String content, String tagName) {
+        logger.debug("Searching for empty tag '{}'", tagName);
+        
+        // Look for empty tags: <tagName></tagName> or <tagName/>
+        String[] emptyPatterns = {
+            "<" + tagName + "></" + tagName + ">",  // <tag></tag>
+            "<" + tagName + " ></" + tagName + ">", // <tag ></tag>
+            "<" + tagName + "/>",                   // <tag/>
+            "<" + tagName + " />",                  // <tag />
+            "<" + tagName + ">\\s*</" + tagName + ">" // <tag> </tag> (with whitespace)
         };
         
-        for (String pattern : patterns) {
-            int pos = content.indexOf(pattern);
-            if (pos >= 0) {
-                return pos;
+        for (String pattern : emptyPatterns) {
+            Pattern regex = Pattern.compile(pattern);
+            Matcher matcher = regex.matcher(content);
+            if (matcher.find()) {
+                logger.debug("Found empty tag '{}' at position {}", tagName, matcher.start());
+                return matcher.start();
             }
         }
         
-        return -1;
+        // Fallback to first occurrence if no empty pattern found
+        return findFirstTagOccurrence(content, tagName);
     }
     
     /**
-     * Clean XML content by removing placeholder comments and non-XML content
+     * Find the first occurrence of a tag
      */
-    private String cleanXmlContent(String content) {
-        if (content == null || content.trim().isEmpty()) {
-            return null;
-        }
-        
-        String cleaned = content.replaceAll("<!--\\s*Enter your.*?-->", "").trim();
-        
-        int xmlStart = -1;
-        int xmlDeclStart = cleaned.indexOf("<?xml");
-        if (xmlDeclStart >= 0) {
-            xmlStart = xmlDeclStart;
-        } else {
-            int firstTag = cleaned.indexOf('<');
-            if (firstTag >= 0 && firstTag < cleaned.length() - 1) {
-                char nextChar = cleaned.charAt(firstTag + 1);
-                if (Character.isLetter(nextChar) || nextChar == '_' || nextChar == ':') {
-                    xmlStart = firstTag;
-                }
-            }
-        }
-        
-        if (xmlStart >= 0) {
-            return cleaned.substring(xmlStart).trim();
-        }
-        
-        return null;
-    }
-    
-    /**
-     * Fallback method using simple pattern matching
-     */
-    private int findTagPositionFallback(String content, String tagName) {
-        logger.debug("Using fallback search for tag: {}", tagName);
-        
+    private int findFirstTagOccurrence(String content, String tagName) {
         String[] searchPatterns = {
-            "<" + tagName + ">", "<" + tagName + " ", "<" + tagName + "/>",
-            "<p:" + tagName + ">", "<p:" + tagName + " ", "<p:" + tagName + "/>",
-            ":" + tagName + ">", ":" + tagName + " ", ":" + tagName + "/>"
+            "<" + tagName + ">", 
+            "<" + tagName + " ", 
+            "<" + tagName + "/>",
+            "<" + tagName + "\t",
+            "<" + tagName + "\n"
         };
         
         for (String pattern : searchPatterns) {
             int pos = content.indexOf(pattern);
             if (pos >= 0) {
-                logger.debug("Fallback found: {} at position: {}", pattern, pos);
+                logger.debug("Found first occurrence of tag '{}' at position {}", tagName, pos);
                 return pos;
             }
         }
         
+        logger.debug("No occurrence found for tag '{}'", tagName);
         return -1;
     }
+    
     
     @Override
     public boolean findAndHighlightTag(String tagName, CodeEditor editor, String editorName) {
@@ -233,7 +196,7 @@ public class NavigationServiceImpl implements NavigationService {
             logger.debug("Finding and highlighting tag '{}' in {} editor", tagName, editorName);
             
             String content = editor.getTextContent();
-            int tagPosition = findTagPositionFallback(content, tagName);
+            int tagPosition = findFirstTagOccurrence(content, tagName);
             
             if (tagPosition >= 0) {
                 int tagEnd = content.indexOf('>', tagPosition);
@@ -320,18 +283,4 @@ public class NavigationServiceImpl implements NavigationService {
         }
     }
 
-    /**
-     * Helper class to store tag position and path information
-     */
-    private static class TagPosition {
-        int position;
-        String path;
-        String tagName;
-        
-        TagPosition(int position, String path, String tagName) {
-            this.position = position;
-            this.path = path;
-            this.tagName = tagName;
-        }
-    }
 }
