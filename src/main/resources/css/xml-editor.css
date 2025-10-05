@@ -1,0 +1,380 @@
+/* XML Code Editor Styles */
+
+/* Base Editor Styling */
+.xml-editor {
+    -fx-background-color: #ffffff;
+    -fx-font-family: "Consolas", "Monaco", "Courier New", monospace;
+    -fx-font-size: 12px;
+    -fx-border-color: #dee2e6;
+    -fx-border-width: 1;
+    -fx-border-radius: 3;
+    -fx-background-radius: 3;
+}
+
+.xml-editor .content {
+    -fx-background-color: #ffffff;
+    -fx-padding: 0 0 0 10; /* Increased left padding to 10px */
+    padding: 0 0 0 10px; /* Standard CSS property for compatibility */
+}
+
+.xml-editor .viewport {
+    -fx-background-color: #ffffff;
+}
+
+/* Text area and paragraphs */
+.xml-editor .paragraph-box {
+    -fx-padding: 0 0 0 2; /* Additional padding for text paragraphs */
+}
+
+.xml-editor .paragraph-text {
+    -fx-padding: 0 0 0 2; /* Ensure text is pushed away from line numbers */
+}
+
+/* RichTextFX specific classes */
+.xml-editor .text {
+    -fx-padding: 0 0 0 2; /* Push text content away from line numbers */
+}
+
+.xml-editor .text-flow {
+    -fx-padding: 0 0 0 2; /* Additional text flow padding */
+}
+
+/* Line Numbers */
+.xml-editor .lineno {
+    -fx-background-color: #f8f9fa;
+    -fx-text-fill: #6c757d;
+    -fx-font-family: "Consolas", "Monaco", "Courier New", monospace;
+    -fx-font-size: 11px;
+    -fx-padding: 0 3 0 3; /* Further reduced padding to make line numbers more compact */
+    -fx-pref-width: 35; /* Set a fixed narrow width for line numbers */
+    -fx-border-color: #dee2e6;
+    -fx-border-width: 0 1 0 0;
+    -fx-alignment: center-right;
+}
+
+/* Caret */
+.xml-editor .caret {
+    -fx-stroke: #2c3e50;
+    -fx-stroke-width: 2; /* Increased width for better visibility */
+}
+
+/* Selection */
+.xml-editor .selection {
+    -fx-fill: #e3f2fd;
+    -fx-stroke: #1976d2;
+    -fx-stroke-width: 1;
+    -fx-opacity: 0.7;
+}
+
+/* Syntax Highlighting */
+
+/* XML Comments */
+.xml-comment {
+    -fx-fill: #6a9955;
+    -fx-font-style: italic;
+}
+
+/* XML Elements (Tags) */
+.xml-element {
+    -fx-fill: #0451a5;
+    -fx-font-weight: bold;
+}
+
+/* XML Attributes */
+.xml-attribute {
+    -fx-fill: #e50000;
+}
+
+/* XML Strings (Attribute Values) */
+.xml-string {
+    -fx-fill: #a31515;
+}
+
+/* XML CDATA */
+.xml-cdata {
+    -fx-fill: #795e26;
+    -fx-font-weight: bold;
+}
+
+/* XML Declaration */
+.xml-declaration {
+    -fx-fill: #800080;
+    -fx-font-weight: bold;
+}
+
+/* XML Keywords (if any) */
+.xml-keyword {
+    -fx-fill: #0000ff;
+    -fx-font-weight: bold;
+}
+
+/* Text Content */
+.xml-text {
+    -fx-fill: #000000;
+}
+
+/* Error Highlighting */
+.xml-error {
+    -fx-fill: #ff0000;
+    -fx-underline: true;
+    -fx-strikethrough: false;
+}
+
+/* Warning Highlighting */
+.xml-warning {
+    -fx-fill: #ff8c00;
+    -fx-underline: true;
+    -fx-strikethrough: false;
+}
+
+/* Read-Only State */
+.xml-editor.read-only {
+    -fx-background-color: #f8f9fa;
+    -fx-opacity: 0.9;
+}
+
+.xml-editor.read-only .content {
+    -fx-background-color: #f8f9fa;
+}
+
+.xml-editor.read-only .lineno {
+    -fx-background-color: #e9ecef;
+}
+
+/* Focus State */
+.xml-editor:focused {
+    -fx-border-color: #3498db;
+    -fx-border-width: 2;
+    -fx-effect: dropshadow(gaussian, rgba(52, 152, 219, 0.3), 3, 0, 0, 0);
+}
+
+/* Hover State */
+.xml-editor:hover {
+    -fx-border-color: #adb5bd;
+}
+
+/* Disabled State */
+.xml-editor:disabled {
+    -fx-opacity: 0.6;
+    -fx-background-color: #f8f9fa;
+}
+
+/* Scroll Bars for Editor */
+.xml-editor .scroll-bar {
+    -fx-background-color: #f8f9fa;
+}
+
+.xml-editor .scroll-bar .thumb {
+    -fx-background-color: #ced4da;
+    -fx-background-radius: 3;
+}
+
+.xml-editor .scroll-bar .thumb:hover {
+    -fx-background-color: #adb5bd;
+}
+
+.xml-editor .scroll-bar .thumb:pressed {
+    -fx-background-color: #6c757d;
+}
+
+.xml-editor .scroll-bar .track {
+    -fx-background-color: #f8f9fa;
+}
+
+.xml-editor .scroll-bar .increment-button,
+.xml-editor .scroll-bar .decrement-button {
+    -fx-background-color: #f8f9fa;
+    -fx-border-color: #dee2e6;
+}
+
+.xml-editor .scroll-bar .increment-arrow,
+.xml-editor .scroll-bar .decrement-arrow {
+    -fx-background-color: #6c757d;
+}
+
+/* Bracket Matching */
+.bracket-match {
+    -fx-background-color: #ffffcc;
+    -fx-border-color: #ffd700;
+    -fx-border-width: 1;
+    -fx-border-radius: 2;
+}
+
+/* Current Line Highlighting */
+.current-line {
+    -fx-background-color: #f0f8ff;
+}
+
+/* Search Highlighting */
+.search-highlight {
+    -fx-background-color: #ffff00;
+    -fx-border-color: #ffa500;
+    -fx-border-width: 1;
+    -fx-border-radius: 2;
+}
+
+/* Folding Indicators */
+.fold-indicator {
+    -fx-background-color: #e9ecef;
+    -fx-border-color: #ced4da;
+    -fx-border-width: 1;
+    -fx-border-radius: 2;
+    -fx-text-fill: #495057;
+    -fx-font-size: 10px;
+    -fx-padding: 1 3 1 3;
+}
+
+.fold-indicator:hover {
+    -fx-background-color: #dee2e6;
+    -fx-cursor: hand;
+}
+
+/* Auto-completion Popup */
+.auto-completion-popup {
+    -fx-background-color: white;
+    -fx-border-color: #dee2e6;
+    -fx-border-width: 1;
+    -fx-border-radius: 3;
+    -fx-background-radius: 3;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.2), 5, 0, 0, 2);
+}
+
+.auto-completion-item {
+    -fx-padding: 3 8 3 8;
+    -fx-text-fill: #495057;
+}
+
+.auto-completion-item:hover {
+    -fx-background-color: #e3f2fd;
+}
+
+.auto-completion-item:selected {
+    -fx-background-color: #1976d2;
+    -fx-text-fill: white;
+}
+
+/* Validation Indicators */
+.validation-error {
+    -fx-border-color: #dc3545;
+    -fx-border-width: 0 0 0 3;
+}
+
+.validation-warning {
+    -fx-border-color: #ffc107;
+    -fx-border-width: 0 0 0 3;
+}
+
+.validation-info {
+    -fx-border-color: #17a2b8;
+    -fx-border-width: 0 0 0 3;
+}
+
+/* Minimap (if implemented) */
+.minimap {
+    -fx-background-color: #f8f9fa;
+    -fx-border-color: #dee2e6;
+    -fx-border-width: 1 0 0 1;
+}
+
+/* Context Menu for Editor */
+.xml-editor .context-menu {
+    -fx-background-color: white;
+    -fx-border-color: #dee2e6;
+    -fx-border-width: 1;
+    -fx-background-radius: 3;
+    -fx-border-radius: 3;
+    -fx-effect: dropshadow(gaussian, rgba(0,0,0,0.2), 5, 0, 0, 2);
+}
+
+.xml-editor .context-menu .menu-item {
+    -fx-padding: 5 10 5 10;
+    -fx-text-fill: #495057;
+}
+
+.xml-editor .context-menu .menu-item:focused {
+    -fx-background-color: #e3f2fd;
+}
+
+/* Print Styles */
+@media print {
+    .xml-editor {
+        -fx-background-color: white;
+        -fx-border-color: black;
+        -fx-border-width: 1;
+    }
+    
+    .xml-editor .lineno {
+        -fx-background-color: #f0f0f0;
+        -fx-text-fill: black;
+    }
+}
+
+/* High Contrast Mode */
+@media (prefers-contrast: high) {
+    .xml-editor {
+        -fx-background-color: white;
+        -fx-border-color: black;
+        -fx-border-width: 2;
+    }
+    
+    .xml-comment {
+        -fx-fill: #008000;
+        -fx-font-weight: bold;
+    }
+    
+    .xml-element {
+        -fx-fill: #000080;
+        -fx-font-weight: bold;
+    }
+    
+    .xml-string {
+        -fx-fill: #800000;
+        -fx-font-weight: bold;
+    }
+}
+
+/* Dark Theme Support */
+.xml-editor.dark-theme {
+    -fx-background-color: #2d3748;
+    -fx-border-color: #4a5568;
+}
+
+.xml-editor.dark-theme .content {
+    -fx-background-color: #2d3748;
+    -fx-padding: 0 0 0 10; /* Match the increased padding for dark theme */
+}
+
+.xml-editor.dark-theme .lineno {
+    -fx-background-color: #1a202c;
+    -fx-text-fill: #a0aec0;
+    -fx-border-color: #4a5568;
+}
+
+.xml-editor.dark-theme .xml-comment {
+    -fx-fill: #68d391;
+}
+
+.xml-editor.dark-theme .xml-element {
+    -fx-fill: #63b3ed;
+}
+
+.xml-editor.dark-theme .xml-attribute {
+    -fx-fill: #f687b3;
+}
+
+.xml-editor.dark-theme .xml-string {
+    -fx-fill: #fbb6ce;
+}
+
+.xml-editor.dark-theme .xml-text {
+    -fx-fill: #e2e8f0;
+}
+
+.xml-editor.dark-theme .caret {
+    -fx-stroke: #e2e8f0;
+}
+
+.xml-editor.dark-theme .selection {
+    -fx-fill: #4299e1;
+    -fx-opacity: 0.3;
+}

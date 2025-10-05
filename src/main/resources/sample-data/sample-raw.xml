@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<user>
+    <name>John Doe</name>
+    <address>
+        <city>New York</city>
+        <pincode>10001</pincode>
+        <street>123 Main Street</street>
+    </address>
+    <age>30</age>
+    <testTag1>test value 1</testTag1>
+    <testTag2>test value 2</testTag2>
+</user>

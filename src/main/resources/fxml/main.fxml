@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<BorderPane xmlns="http://javafx.com/javafx/11.0.1" xmlns:fx="http://javafx.com/fxml/1">
+   <top>
+      <VBox styleClass="header-section">
+         <children>
+            <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="title-bar">
+               <children>
+                  <Label styleClass="app-title" text="XML Converter - Advanced XML Mapping Tool" />
+                  <Region HBox.hgrow="ALWAYS" />
+                  <Label fx:id="statusLabel" styleClass="status-label" text="Ready to start" />
+               </children>
+               <padding>
+                  <Insets bottom="10.0" left="20.0" right="20.0" top="10.0" />
+               </padding>
+            </HBox>
+            <ProgressBar fx:id="progressBar" maxWidth="1.7976931348623157E308" prefHeight="4.0" progress="0.0" visible="false" />
+         </children>
+      </VBox>
+   </top>
+   <center>
+      <TabPane fx:id="mainTabPane" styleClass="main-tab-pane" tabClosingPolicy="UNAVAILABLE">
+        <tabs>
+          <Tab fx:id="rawXmlTab" styleClass="step-tab" text="1. Raw XML Input">
+               <content>
+                  <VBox fx:id="rawXmlContainer" spacing="10.0" styleClass="tab-content">
+                     <children>
+                        <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="toolbar">
+                           <children>
+                              <Label styleClass="step-title" text="Enter Raw XML Data" />
+                              <Region HBox.hgrow="ALWAYS" />
+                              <Button fx:id="loadRawXmlButton" onAction="#handleLoadRawXml" styleClass="secondary-button" text="Load from File" />
+                              <Button fx:id="formatRawXmlButton" onAction="#handleFormatRawXml" styleClass="secondary-button" text="Format XML" />
+                              <Button fx:id="nextToSoapButton" onAction="#handleNextToSoap" styleClass="primary-button" text="Next →" />
+                           </children>
+                        </HBox>
+                        <!-- Raw XML Editor will be added here programmatically -->
+                     </children>
+                     <padding>
+                        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+                     </padding>
+                  </VBox>
+               </content>
+            </Tab>
+          <Tab fx:id="soapXmlTab" styleClass="step-tab" text="2. SOAP XML Template">
+               <content>
+                  <VBox fx:id="soapXmlContainer" spacing="10.0" styleClass="tab-content">
+                     <children>
+                        <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="toolbar">
+                           <children>
+                              <Label styleClass="step-title" text="Enter SOAP XML Template" />
+                              <Region HBox.hgrow="ALWAYS" />
+                              <Button fx:id="backToRawButton" onAction="#handleBackToRaw" styleClass="secondary-button" text="← Back" />
+                              <Button fx:id="loadSoapXmlButton" onAction="#handleLoadSoapXml" styleClass="secondary-button" text="Load from File" />
+                              <Button fx:id="formatSoapXmlButton" onAction="#handleFormatSoapXml" styleClass="secondary-button" text="Format XML" />
+                              <Button fx:id="processXmlButton" onAction="#handleProcessXml" styleClass="primary-button" text="Process XML" />
+                           </children>
+                        </HBox>
+                        <!-- SOAP XML Editor will be added here programmatically -->
+                     </children>
+                     <padding>
+                        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+                     </padding>
+                  </VBox>
+               </content>
+            </Tab>
+            <Tab fx:id="resultsTab" styleClass="step-tab" text="3. Results">
+               <content>
+                  <VBox spacing="10.0" styleClass="tab-content">
+                     <children>
+                        <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="toolbar">
+                           <children>
+                              <Label styleClass="step-title" text="Processing Results" />
+                              <Region HBox.hgrow="ALWAYS" />
+                              <Label fx:id="mappingStatsLabel" styleClass="stats-label" text="Statistics will appear here" />
+                              <Button fx:id="copyResultXmlButton" onAction="#handleCopyResultXml" styleClass="secondary-button" text="Copy XML" />
+                              <Button fx:id="editResultXmlButton" onAction="#handleEditResultXml" styleClass="secondary-button" text="Edit XML" />
+                              <Button fx:id="formatResultXmlButton" onAction="#handleFormatResultXml" styleClass="secondary-button" text="Format XML" />
+                           </children>
+                        </HBox>
+                        <SplitPane dividerPositions="0.6" orientation="VERTICAL" styleClass="results-split-pane">
+                           <items>
+                              <VBox fx:id="resultsContainer" spacing="5.0" styleClass="result-section">
+                                 <children>
+                                    <Label styleClass="section-title" text="Processed XML Output" />
+                                    <!-- Result XML Editor will be added here programmatically -->
+                                 </children>
+                              </VBox>
+                              <SplitPane dividerPositions="0.5" orientation="HORIZONTAL" styleClass="unmapped-split-pane">
+                                 <items>
+                                    <VBox spacing="5.0" styleClass="unmapped-section">
+                                       <children>
+                                          <Label styleClass="section-title" text="Unmapped SOAP Tags" />
+                                          <Label fx:id="unmappedSoapStatsLabel" styleClass="stats-subtitle" text="Tags in SOAP XML not found in Raw XML" />
+                                          <TableView fx:id="unmappedSoapTagsTable" styleClass="unmapped-table">
+                                            <columns>
+                                                <TableColumn fx:id="soapLineNumberColumn" prefWidth="80.0" text="Line #" />
+                                              <TableColumn fx:id="soapTagNameColumn" prefWidth="100.0" text="Tag Name" />
+                                                <TableColumn fx:id="soapTagValueColumn" prefWidth="120.0" text="Value" />
+                                                <TableColumn fx:id="soapParentPathColumn" prefWidth="120.0" text="Parent Path" />
+                                            </columns>
+                                             <columnResizePolicy>
+                                                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                                             </columnResizePolicy>
+                                          </TableView>
+                                       </children>
+                                    </VBox>
+                                    <VBox spacing="5.0" styleClass="unmapped-section">
+                                       <children>
+                                          <Label styleClass="section-title" text="Unmapped Raw Tags" />
+                                          <Label fx:id="unmappedRawStatsLabel" styleClass="stats-subtitle" text="Tags in Raw XML not found in SOAP XML" />
+                                          <TableView fx:id="unmappedRawTagsTable" styleClass="unmapped-table">
+                                            <columns>
+                                                <TableColumn fx:id="rawLineNumberColumn" prefWidth="80.0" text="Line #" />
+                                              <TableColumn fx:id="rawTagNameColumn" prefWidth="100.0" text="Tag Name" />
+                                                <TableColumn fx:id="rawTagValueColumn" prefWidth="120.0" text="Value" />
+                                                <TableColumn fx:id="rawParentPathColumn" prefWidth="120.0" text="Parent Path" />
+                                            </columns>
+                                             <columnResizePolicy>
+                                                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY" />
+                                             </columnResizePolicy>
+                                          </TableView>
+                                       </children>
+                                    </VBox>
+                                 </items>
+                              </SplitPane>
+                           </items>
+                        </SplitPane>
+                     </children>
+                     <padding>
+                        <Insets bottom="20.0" left="20.0" right="20.0" top="20.0" />
+                     </padding>
+                  </VBox>
+               </content>
+            </Tab>
+        </tabs>
+      </TabPane>
+   </center>
+   <bottom>
+      <HBox alignment="CENTER_LEFT" spacing="10.0" styleClass="footer-section">
+         <children>
+            <Label styleClass="footer-text" text="XML Converter v2.0 - Refactored with SOLID Principles" />
+            <Region HBox.hgrow="ALWAYS" />
+            <Label styleClass="footer-text" text="Ready" />
+         </children>
+         <padding>
+            <Insets bottom="5.0" left="20.0" right="20.0" top="5.0" />
+         </padding>
+      </HBox>
+   </bottom>
+</BorderPane>

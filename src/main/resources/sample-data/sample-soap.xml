@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<soap:Envelope xmlns:soap="http://schemas.xmlsoap.org/soap/envelope/">
+    <soap:Header/>
+    <soap:Body>
+        <user xmlns="http://example.com/user">
+            <name></name>
+            <address>
+                <city></city>
+                <pincode></pincode>
+            </address>
+            <email></email>
+        </user>
+    </soap:Body>
+</soap:Envelope>
