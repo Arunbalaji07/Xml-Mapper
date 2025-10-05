@@ -26,11 +26,29 @@ public interface CodeEditor {
     void clear();
 
     /**
-     * Check if the editor is editable
-     *
-     * @return true if editable, false otherwise
+     * Check if the editor is in editable mode
+     * @return true if editable, false if read-only
      */
     boolean isEditable();
+
+    /**
+     * Get currently selected text
+     * @return selected text or null if no selection
+     */
+    String getSelectedText();
+
+    /**
+     * Replace current selection with new text
+     * @param replacement the text to replace selection with
+     */
+    void replaceSelection(String replacement);
+
+    /**
+     * Select text range from start to end position
+     * @param start start position
+     * @param end end position
+     */
+    void selectRange(int start, int end);
 
     /**
      * Set the editable state of the editor

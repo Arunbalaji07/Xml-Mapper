@@ -157,8 +157,9 @@ public class MainControllerImpl implements Initializable, UIController {
     private void setupKeyboardShortcuts() {
         logger.debug("Setting up keyboard shortcuts");
 
-        // Create Ctrl+S shortcut for saving
+        // Create keyboard shortcuts
         KeyCombination ctrlS = new KeyCodeCombination(KeyCode.S, KeyCombination.CONTROL_DOWN);
+        KeyCombination ctrlF = new KeyCodeCombination(KeyCode.F, KeyCombination.CONTROL_DOWN);
 
         // Add key event handler to the main tab pane
         mainTabPane.setOnKeyPressed(event -> {
@@ -169,6 +170,10 @@ public class MainControllerImpl implements Initializable, UIController {
                     handleSaveResultXml();
                     event.consume(); // Prevent further processing
                 }
+            } else if (ctrlF.match(event)) {
+                logger.debug("Ctrl+F pressed - triggering find dialog");
+                handleShowFindDialog();
+                event.consume(); // Prevent further processing
             }
         });
 
@@ -287,6 +292,14 @@ public class MainControllerImpl implements Initializable, UIController {
     private void handleFormatResultXml() {
         logger.debug("Delegating format result XML to EventHandlerManager");
         eventHandlerManager.handleFormatXml(EditorManager.EditorType.RESULT_XML);
+    }
+    
+    /**
+     * Handle showing find dialog (triggered by Ctrl+F)
+     */
+    private void handleShowFindDialog() {
+        logger.debug("Delegating show find dialog to EventHandlerManager");
+        eventHandlerManager.handleShowFindDialog(stageManager.getPrimaryStage());
     }
 
     // UIController Interface Implementation - Delegated to appropriate managers

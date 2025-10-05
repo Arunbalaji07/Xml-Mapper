@@ -90,4 +90,11 @@ public interface EventHandlerManager {
      * @param primaryStage The primary stage for file chooser
      */
     void handleSaveResultXml(Stage primaryStage);
+    
+    /**
+     * Handle showing find dialog
+     *
+     * @param primaryStage The primary stage for dialog positioning
+     */
+    void handleShowFindDialog(Stage primaryStage);
 }

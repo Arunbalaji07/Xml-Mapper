@@ -42,6 +42,9 @@ public class EventHandlerManagerImpl implements EventHandlerManager {
 
     @Autowired
     private TableManager tableManager;
+    
+    @Autowired
+    private FindService findService;
 
     // UI Components - injected by main controller
     private ProgressBar progressBar;
@@ -315,5 +318,19 @@ public class EventHandlerManagerImpl implements EventHandlerManager {
             alertService.showErrorAlert("Save Error", "Failed to save file: " + e.getMessage());
             updateStatus("Save failed");
         }
+    }
+    
+    @Override
+    public void handleShowFindDialog(Stage primaryStage) {
+        logger.debug("Handling show find dialog request");
+        
+        // Set the active editor based on current context
+        // You can enhance this to detect which editor is currently focused
+        findService.setActiveEditor(EditorManager.EditorType.RAW_XML);
+        
+        // Show the find dialog
+        findService.showFindDialog(primaryStage);
+        
+        updateStatus("Find dialog opened");
     }
 }

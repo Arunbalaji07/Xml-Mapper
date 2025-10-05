@@ -413,4 +413,19 @@ public class XmlCodeEditorImpl extends CodeArea implements CodeEditor, XmlFormat
             }
         }
     }
+    
+    @Override
+    public String getSelectedText() {
+        return super.getSelectedText();
+    }
+    
+    @Override
+    public void replaceSelection(String replacement) {
+        super.replaceSelection(replacement);
+    }
+    
+    @Override
+    public void selectRange(int start, int end) {
+        super.selectRange(start, end);
+    }
 }
