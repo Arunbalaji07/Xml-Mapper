@@ -76,12 +76,12 @@
                            <children>
                               <Label styleClass="step-title" text="Processing Results" />
                               <Region HBox.hgrow="ALWAYS" />
-                              <Label fx:id="mappingStatsLabel" styleClass="stats-label" text="Statistics will appear here" />
                               <Button fx:id="copyResultXmlButton" onAction="#handleCopyResultXml" styleClass="secondary-button" text="Copy XML" />
                               <Button fx:id="editResultXmlButton" onAction="#handleEditResultXml" styleClass="secondary-button" text="Edit XML" />
                               <Button fx:id="formatResultXmlButton" onAction="#handleFormatResultXml" styleClass="secondary-button" text="Format XML" />
                            </children>
                         </HBox>
+                        <Label fx:id="mappingStatsLabel" styleClass="stats-label" text="Statistics will appear here" />
                         <SplitPane dividerPositions="0.6" orientation="VERTICAL" styleClass="results-split-pane">
                            <items>
                               <VBox fx:id="resultsContainer" spacing="5.0" styleClass="result-section">

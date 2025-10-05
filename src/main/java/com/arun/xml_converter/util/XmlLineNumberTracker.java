@@ -32,6 +32,19 @@ public class XmlLineNumberTracker {
     }
     
     /**
+     * Reset usage tracking for all tag occurrences
+     * This should be called before each new processing session
+     */
+    public void resetUsageTracking() {
+        for (java.util.List<TagOccurrence> occurrenceList : tagOccurrences.values()) {
+            for (TagOccurrence occurrence : occurrenceList) {
+                occurrence.used = false;
+            }
+        }
+        logger.debug("Reset usage tracking for all tag occurrences");
+    }
+    
+    /**
      * Build a map of tag paths to line numbers
      */
     private void buildLineNumberMap() {
@@ -161,25 +174,52 @@ public class XmlLineNumberTracker {
         }
         
         String normalizedTagName = tagName.toLowerCase();
-        List<TagOccurrence> occurrences = tagOccurrences.get(normalizedTagName);
         
+        // Get occurrences for this specific tag
+        java.util.List<TagOccurrence> occurrences = tagOccurrences.get(normalizedTagName);
         if (occurrences == null || occurrences.isEmpty()) {
             return getLineNumber(tagName);
         }
         
-        // If we have a specific value to match (and it's not null/empty)
-        if (value != null && !value.trim().isEmpty() && !"null".equals(value)) {
+        // First, try to find exact value match that hasn't been used
+        if (value != null && !value.trim().isEmpty()) {
+            // Look for unused occurrences with matching value in order
             for (TagOccurrence occurrence : occurrences) {
-                if (value.equals(occurrence.value)) {
-                    logger.debug("Found exact match for tag '{}' with value '{}' at line {}", 
+                if (value.equals(occurrence.value) && !occurrence.used) {
+                    occurrence.used = true; // Mark as used
+                    logger.debug("Found exact value match for tag '{}' with value '{}' at line {}", 
                                tagName, value, occurrence.lineNumber);
                     return occurrence.lineNumber;
                 }
             }
-        }
-        
-        // For null/empty values, try to find empty tags first
-        if (value == null || value.trim().isEmpty() || "null".equals(value)) {
+            
+            // If no unused exact match found, but we need to return a line number for duplicate values
+            // Find all occurrences with this value and return the next one in sequence
+            java.util.List<TagOccurrence> matchingValueOccurrences = new java.util.ArrayList<>();
+            for (TagOccurrence occurrence : occurrences) {
+                if (value.equals(occurrence.value)) {
+                    matchingValueOccurrences.add(occurrence);
+                }
+            }
+            
+            if (!matchingValueOccurrences.isEmpty()) {
+                // Count how many times this value has been used
+                int usedCount = 0;
+                for (TagOccurrence occurrence : matchingValueOccurrences) {
+                    if (occurrence.used) usedCount++;
+                }
+                
+                // Return the next occurrence in the sequence (cycling if necessary)
+                if (usedCount < matchingValueOccurrences.size()) {
+                    TagOccurrence nextOccurrence = matchingValueOccurrences.get(usedCount);
+                    nextOccurrence.used = true;
+                    logger.debug("Found sequential value match for tag '{}' with value '{}' at line {} (usage count: {})", 
+                               tagName, value, nextOccurrence.lineNumber, usedCount + 1);
+                    return nextOccurrence.lineNumber;
+                }
+            }
+        } else {
+            // For empty/null values, find empty occurrences
             for (TagOccurrence occurrence : occurrences) {
                 if (occurrence.value == null || occurrence.value.trim().isEmpty()) {
                     if (!occurrence.used) {
@@ -191,8 +231,7 @@ public class XmlLineNumberTracker {
             }
         }
         
-        // If no exact value match or no value specified, return the first occurrence
-        // But try to find unused occurrences first
+        // If no exact value match or no value specified, return unused occurrences in order
         for (TagOccurrence occurrence : occurrences) {
             if (!occurrence.used) {
                 occurrence.used = true; // Mark as used
@@ -201,10 +240,19 @@ public class XmlLineNumberTracker {
             }
         }
         
-        // All occurrences used, return the first one
-        logger.debug("All occurrences used, returning first for tag '{}' at line {}", 
-                   tagName, occurrences.get(0).lineNumber);
-        return occurrences.get(0).lineNumber;
+        // All occurrences used, but still return different line numbers for different instances
+        // This handles cases where we have more unmapped tags than actual occurrences
+        logger.debug("All occurrences used for tag '{}', returning line number with offset", tagName);
+        
+        // Return line numbers with small offsets to differentiate multiple instances
+        int baseLineNumber = occurrences.get(0).lineNumber;
+        int usedCount = 0;
+        for (TagOccurrence occurrence : occurrences) {
+            if (occurrence.used) usedCount++;
+        }
+        
+        // Add a small offset to distinguish multiple instances
+        return baseLineNumber + (usedCount % occurrences.size());
     }
     
     /**

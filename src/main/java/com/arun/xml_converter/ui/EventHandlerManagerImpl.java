@@ -1,0 +1,269 @@
+package com.arun.xml_converter.ui;
+
+import com.arun.xml_converter.config.LoggingConfig;
+import com.arun.xml_converter.interfaces.*;
+import com.arun.xml_converter.model.XmlProcessingResult;
+import javafx.animation.Timeline;
+import javafx.application.Platform;
+import javafx.concurrent.Task;
+import javafx.scene.control.*;
+import javafx.scene.input.Clipboard;
+import javafx.scene.input.ClipboardContent;
+import javafx.stage.Stage;
+import org.slf4j.Logger;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Component;
+
+import java.io.File;
+
+/**
+ * Implementation of EventHandlerManager for managing FXML event handlers
+ * Follows Single Responsibility Principle - handles only event-related operations
+ */
+@Component
+public class EventHandlerManagerImpl implements EventHandlerManager {
+    
+    private static final Logger logger = LoggingConfig.getLogger(EventHandlerManagerImpl.class);
+    
+    @Autowired
+    private ApplicationService applicationService;
+    
+    @Autowired
+    private FileOperations fileOperations;
+    
+    @Autowired
+    private AlertService alertService;
+    
+    @Autowired
+    private EditorManager editorManager;
+    
+    @Autowired
+    private TableManager tableManager;
+    
+    // UI Components - injected by main controller
+    private ProgressBar progressBar;
+    private Button processXmlButton;
+    private Label statusLabel;
+    private Label mappingStatsLabel;
+    private Label unmappedSoapStatsLabel;
+    private Label unmappedRawStatsLabel;
+    
+    /**
+     * Initialize UI components references
+     */
+    public void initializeUIComponents(ProgressBar progressBar, Button processXmlButton, 
+                                     Label statusLabel, Label mappingStatsLabel,
+                                     Label unmappedSoapStatsLabel, Label unmappedRawStatsLabel) {
+        this.progressBar = progressBar;
+        this.processXmlButton = processXmlButton;
+        this.statusLabel = statusLabel;
+        this.mappingStatsLabel = mappingStatsLabel;
+        this.unmappedSoapStatsLabel = unmappedSoapStatsLabel;
+        this.unmappedRawStatsLabel = unmappedRawStatsLabel;
+    }
+    
+    @Override
+    public void handleLoadRawXml(Stage primaryStage) {
+        logger.debug("Handling load raw XML request");
+        
+        File file = fileOperations.showXmlFileChooser("Select Raw XML File", primaryStage);
+        if (file != null) {
+            try {
+                String content = fileOperations.loadXmlFromFile(file);
+                editorManager.getRawXmlEditor().setContent(content);
+                updateStatus("Raw XML loaded successfully");
+                logger.info("Raw XML loaded from file: {}", file.getAbsolutePath());
+            } catch (Exception e) {
+                logger.error("Error loading raw XML file", e);
+                alertService.showErrorAlert("Error loading file", e.getMessage());
+            }
+        }
+    }
+    
+    @Override
+    public void handleNextToSoap(TabPane mainTabPane, Tab soapXmlTab) {
+        logger.debug("Handling next to SOAP request");
+        
+        String xmlContent = editorManager.getRawXmlEditor().getTextContent().trim();
+        
+        if (!applicationService.validateXmlForProcessing(xmlContent, "Raw XML")) {
+            alertService.showWarningAlert("Raw XML Required", "Please enter or load valid raw XML content first.");
+            return;
+        }
+        
+        soapXmlTab.setDisable(false);
+        mainTabPane.getSelectionModel().select(soapXmlTab);
+        updateStatus("Ready to enter SOAP XML template");
+        logger.info("Navigated to SOAP XML tab");
+    }
+    
+    @Override
+    public void handleLoadSoapXml(Stage primaryStage) {
+        logger.debug("Handling load SOAP XML request");
+        
+        File file = fileOperations.showXmlFileChooser("Select SOAP XML Template", primaryStage);
+        if (file != null) {
+            try {
+                String content = fileOperations.loadXmlFromFile(file);
+                editorManager.getSoapXmlEditor().setContent(content);
+                updateStatus("SOAP XML template loaded successfully");
+                logger.info("SOAP XML loaded from file: {}", file.getAbsolutePath());
+            } catch (Exception e) {
+                logger.error("Error loading SOAP XML file", e);
+                alertService.showErrorAlert("Error loading file", e.getMessage());
+            }
+        }
+    }
+    
+    @Override
+    public void handleProcessXml(TabPane mainTabPane, Tab resultsTab) {
+        logger.info("Starting XML processing");
+        
+        String soapContent = editorManager.getSoapXmlEditor().getTextContent().trim();
+        
+        if (!applicationService.validateXmlForProcessing(soapContent, "SOAP XML")) {
+            alertService.showWarningAlert("SOAP XML Required", "Please enter or load valid SOAP XML template first.");
+            return;
+        }
+        
+        setProcessingState(true);
+        
+        // Process in background thread
+        Task<XmlProcessingResult> task = new Task<XmlProcessingResult>() {
+            @Override
+            protected XmlProcessingResult call() throws Exception {
+                return applicationService.processXmlConversion(
+                    editorManager.getRawXmlEditor().getTextContent(),
+                    editorManager.getSoapXmlEditor().getTextContent()
+                );
+            }
+        };
+        
+        task.setOnSucceeded(e -> {
+            XmlProcessingResult result = task.getValue();
+            editorManager.getResultXmlEditor().setContent(result.getProcessedXml());
+            
+            // Display results in tables
+            tableManager.displayResults(result, unmappedSoapStatsLabel, unmappedRawStatsLabel, mappingStatsLabel);
+            
+            setProcessingState(false);
+            resultsTab.setDisable(false);
+            mainTabPane.getSelectionModel().select(resultsTab);
+            updateStatus("XML processing completed successfully");
+            logger.info("XML processing completed successfully");
+        });
+        
+        task.setOnFailed(e -> {
+            setProcessingState(false);
+            Throwable exception = task.getException();
+            logger.error("XML processing failed", exception);
+            alertService.showErrorAlert("Processing Error", exception.getMessage());
+            updateStatus("XML processing failed");
+        });
+        
+        new Thread(task).start();
+    }
+    
+    @Override
+    public void handleBackToRaw(TabPane mainTabPane, Tab rawXmlTab) {
+        logger.debug("Navigating back to raw XML tab");
+        mainTabPane.getSelectionModel().select(rawXmlTab);
+    }
+    
+    @Override
+    public void handleFormatXml(EditorManager.EditorType editorType) {
+        logger.debug("Formatting {} XML", editorType);
+        editorManager.formatXmlInEditor(editorType);
+        updateStatus(editorType + " XML formatted");
+    }
+    
+    @Override
+    public void handleCopyResultXml(Button copyResultXmlButton) {
+        logger.debug("Copying result XML to clipboard");
+        
+        try {
+            String xmlContent = editorManager.getResultXmlEditor().getTextContent();
+            if (xmlContent == null || xmlContent.trim().isEmpty()) {
+                alertService.showWarningAlert("Copy Failed", "There is no XML content in the result editor to copy.");
+                return;
+            }
+            
+            // Copy to system clipboard
+            Clipboard clipboard = Clipboard.getSystemClipboard();
+            ClipboardContent content = new ClipboardContent();
+            content.putString(xmlContent);
+            clipboard.setContent(content);
+            
+            updateStatus("XML content copied to clipboard");
+            
+            // Provide visual feedback
+            Platform.runLater(() -> {
+                String originalText = copyResultXmlButton.getText();
+                copyResultXmlButton.setText("Copied!");
+                copyResultXmlButton.setDisable(true);
+                
+                Timeline timeline = new Timeline(
+                    new javafx.animation.KeyFrame(javafx.util.Duration.seconds(2), e -> {
+                        copyResultXmlButton.setText(originalText);
+                        copyResultXmlButton.setDisable(false);
+                    })
+                );
+                timeline.play();
+            });
+            
+            logger.info("XML content copied to clipboard successfully");
+            
+        } catch (Exception e) {
+            logger.error("Error copying XML content", e);
+            alertService.showWarningAlert("Copy Failed", "Failed to copy XML content: " + e.getMessage());
+        }
+    }
+    
+    @Override
+    public void handleEditResultXml(Button editResultXmlButton) {
+        logger.debug("Toggling result XML edit mode");
+        
+        boolean isEditable = editorManager.getResultXmlEditor().isEditable();
+        editorManager.setResultEditorEditable(!isEditable);
+        
+        if (!isEditable) {
+            editResultXmlButton.setText("Lock XML");
+            editResultXmlButton.getStyleClass().remove("secondary-button");
+            editResultXmlButton.getStyleClass().add("primary-button");
+            updateStatus("Result XML is now editable");
+        } else {
+            editResultXmlButton.setText("Edit XML");
+            editResultXmlButton.getStyleClass().remove("primary-button");
+            editResultXmlButton.getStyleClass().add("secondary-button");
+            updateStatus("Result XML is now read-only");
+        }
+    }
+    
+    @Override
+    public void setProcessingState(boolean processing) {
+        logger.debug("Setting processing state: {}", processing);
+        
+        Platform.runLater(() -> {
+            if (progressBar != null) {
+                progressBar.setVisible(processing);
+            }
+            if (processXmlButton != null) {
+                processXmlButton.setDisable(processing);
+            }
+            
+            if (processing) {
+                updateStatus("Processing XML mapping...");
+            }
+        });
+    }
+    
+    @Override
+    public void updateStatus(String message) {
+        logger.debug("Updating status: {}", message);
+        Platform.runLater(() -> {
+            if (statusLabel != null) {
+                statusLabel.setText(message);
+            }
+        });
+    }
+}

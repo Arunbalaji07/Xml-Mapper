@@ -52,6 +52,10 @@ public class XmlProcessingServiceImpl implements XmlProcessor {
             XmlLineNumberTracker rawXmlTracker = new XmlLineNumberTracker(rawXml);
             XmlLineNumberTracker soapXmlTracker = new XmlLineNumberTracker(soapXml);
             
+            // Reset usage tracking for fresh processing
+            rawXmlTracker.resetUsageTracking();
+            soapXmlTracker.resetUsageTracking();
+            
             ProcessResult result = replaceSoapXmlValuesWithTrackers(soapXml, rawXml, rawXmlTracker, soapXmlTracker);
             
             // Get unmapped tags directly as XmlTag objects
@@ -79,6 +83,10 @@ public class XmlProcessingServiceImpl implements XmlProcessor {
         // Create line number trackers
         XmlLineNumberTracker rawXmlTracker = new XmlLineNumberTracker(rawXml);
         XmlLineNumberTracker soapXmlTracker = new XmlLineNumberTracker(soapXml);
+        
+        // Reset usage tracking for fresh processing
+        rawXmlTracker.resetUsageTracking();
+        soapXmlTracker.resetUsageTracking();
         
         return replaceSoapXmlValuesWithTrackers(soapXml, rawXml, rawXmlTracker, soapXmlTracker);
     }
