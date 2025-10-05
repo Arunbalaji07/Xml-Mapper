@@ -73,4 +73,10 @@ public interface EventHandlerManager {
      * @param message The status message to display
      */
     void updateStatus(String message);
+    
+    /**
+     * Handle saving result XML to file
+     * @param primaryStage The primary stage for file chooser
+     */
+    void handleSaveResultXml(Stage primaryStage);
 }

@@ -3,18 +3,25 @@ package com.arun.xml_converter.ui;
 import com.arun.xml_converter.config.LoggingConfig;
 import com.arun.xml_converter.interfaces.*;
 import com.arun.xml_converter.model.XmlProcessingResult;
+import javafx.animation.KeyFrame;
 import javafx.animation.Timeline;
 import javafx.application.Platform;
 import javafx.concurrent.Task;
 import javafx.scene.control.*;
 import javafx.scene.input.Clipboard;
 import javafx.scene.input.ClipboardContent;
+import javafx.stage.FileChooser;
 import javafx.stage.Stage;
+import javafx.util.Duration;
+
+import java.io.File;
+import java.io.FileWriter;
+import java.nio.charset.StandardCharsets;
 import org.slf4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Component;
 
-import java.io.File;
+import java.io.IOException;
 
 /**
  * Implementation of EventHandlerManager for managing FXML event handlers
@@ -259,11 +266,58 @@ public class EventHandlerManagerImpl implements EventHandlerManager {
     
     @Override
     public void updateStatus(String message) {
-        logger.debug("Updating status: {}", message);
-        Platform.runLater(() -> {
-            if (statusLabel != null) {
-                statusLabel.setText(message);
+        if (statusLabel != null) {
+            Platform.runLater(() -> statusLabel.setText(message));
+        }
+    }
+    
+    @Override
+    public void handleSaveResultXml(Stage primaryStage) {
+        logger.debug("Handling save result XML");
+        
+        if (editorManager == null || editorManager.getResultXmlEditor() == null) {
+            alertService.showWarningAlert("No Content", "No processed XML content to save.");
+            return;
+        }
+        
+        String content = editorManager.getResultXmlEditor().getTextContent();
+        if (content == null || content.trim().isEmpty()) {
+            alertService.showWarningAlert("No Content", "No processed XML content to save.");
+            return;
+        }
+        
+        try {
+            // Create file chooser for saving
+            FileChooser fileChooser = new FileChooser();
+            fileChooser.setTitle("Save Processed XML");
+            fileChooser.setInitialFileName("processed_result.xml");
+            
+            // Set extension filters
+            FileChooser.ExtensionFilter xmlFilter = new FileChooser.ExtensionFilter("XML Files", "*.xml");
+            FileChooser.ExtensionFilter allFilter = new FileChooser.ExtensionFilter("All Files", "*.*");
+            fileChooser.getExtensionFilters().addAll(xmlFilter, allFilter);
+            fileChooser.setSelectedExtensionFilter(xmlFilter);
+            
+            // Show save dialog
+            File selectedFile = fileChooser.showSaveDialog(primaryStage);
+            
+            if (selectedFile != null) {
+                // Save the content to file
+                try (FileWriter writer = new FileWriter(selectedFile, StandardCharsets.UTF_8)) {
+                    writer.write(content);
+                    writer.flush();
+                }
+                
+                alertService.showInfoAlert("Save Successful", 
+                    "Processed XML saved successfully to:\n" + selectedFile.getAbsolutePath());
+                updateStatus("File saved: " + selectedFile.getName());
+                logger.info("Processed XML saved to: {}", selectedFile.getAbsolutePath());
             }
-        });
+            
+        } catch (Exception e) {
+            logger.error("Error saving processed XML", e);
+            alertService.showErrorAlert("Save Error", "Failed to save file: " + e.getMessage());
+            updateStatus("Save failed");
+        }
     }
 }

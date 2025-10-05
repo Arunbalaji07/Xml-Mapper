@@ -9,6 +9,10 @@ import com.arun.xml_converter.ui.EventHandlerManagerImpl;
 import javafx.fxml.FXML;
 import javafx.fxml.Initializable;
 import javafx.scene.control.*;
+import javafx.scene.input.KeyCode;
+import javafx.scene.input.KeyCodeCombination;
+import javafx.scene.input.KeyCombination;
+import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.VBox;
 import org.slf4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -74,6 +78,7 @@ public class MainControllerImpl implements Initializable, UIController {
     @FXML private Button backToRawButton;
     @FXML private Button formatRawXmlButton;
     @FXML private Button formatSoapXmlButton;
+    @FXML private Button saveResultXmlButton;
     @FXML private Button copyResultXmlButton;
     @FXML private Button editResultXmlButton;
     @FXML private Button formatResultXmlButton;
@@ -108,7 +113,37 @@ public class MainControllerImpl implements Initializable, UIController {
         soapXmlTab.setDisable(true);
         resultsTab.setDisable(true);
         
-        logger.debug("Modular Main Controller initialization completed");
+        // Setup keyboard shortcuts
+        setupKeyboardShortcuts();
+        
+        logger.debug("Main Controller initialization completed");
+    }
+
+    /**
+     * Setup keyboard shortcuts for the application
+     */
+    private void setupKeyboardShortcuts() {
+        logger.debug("Setting up keyboard shortcuts");
+        
+        // Create Ctrl+S shortcut for saving
+        KeyCombination ctrlS = new KeyCodeCombination(KeyCode.S, KeyCombination.CONTROL_DOWN);
+        
+        // Add key event handler to the main tab pane
+        mainTabPane.setOnKeyPressed(event -> {
+            if (ctrlS.match(event)) {
+                logger.debug("Ctrl+S pressed - triggering save");
+                // Only save if we're on the results tab and have content
+                if (resultsTab.isSelected() && !resultsTab.isDisabled()) {
+                    handleSaveResultXml();
+                    event.consume(); // Prevent further processing
+                }
+            }
+        });
+        
+        // Make sure the tab pane can receive focus for key events
+        mainTabPane.setFocusTraversable(true);
+        
+        logger.debug("Keyboard shortcuts setup completed");
     }
 
     /**
@@ -208,6 +243,12 @@ public class MainControllerImpl implements Initializable, UIController {
     private void handleEditResultXml() {
         logger.debug("Delegating edit result XML to EventHandlerManager");
         eventHandlerManager.handleEditResultXml(editResultXmlButton);
+    }
+
+    @FXML
+    private void handleSaveResultXml() {
+        logger.debug("Delegating save result XML to EventHandlerManager");
+        eventHandlerManager.handleSaveResultXml(stageManager.getPrimaryStage());
     }
 
     @FXML
