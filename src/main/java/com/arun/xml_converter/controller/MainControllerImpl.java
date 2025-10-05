@@ -94,6 +94,8 @@ public class MainControllerImpl implements Initializable, UIController {
     @FXML
     private Button saveResultXmlButton;
     @FXML
+    private Button diffResultXmlButton;
+    @FXML
     private Button copyResultXmlButton;
     @FXML
     private Button editResultXmlButton;
@@ -286,6 +288,12 @@ public class MainControllerImpl implements Initializable, UIController {
     private void handleSaveResultXml() {
         logger.debug("Delegating save result XML to EventHandlerManager");
         eventHandlerManager.handleSaveResultXml(stageManager.getPrimaryStage());
+    }
+
+    @FXML
+    private void handleDiffResultXml() {
+        logger.debug("Delegating diff result XML to EventHandlerManager");
+        eventHandlerManager.handleShowDiffComparison(stageManager.getPrimaryStage());
     }
 
     @FXML

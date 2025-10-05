@@ -97,4 +97,11 @@ public interface EventHandlerManager {
      * @param primaryStage The primary stage for dialog positioning
      */
     void handleShowFindDialog(Stage primaryStage);
+    
+    /**
+     * Handle showing diff comparison between SOAP XML and result XML
+     *
+     * @param primaryStage The primary stage for dialog positioning
+     */
+    void handleShowDiffComparison(Stage primaryStage);
 }

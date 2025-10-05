@@ -81,6 +81,11 @@
                                     <Tooltip text="Save processed XML to file (Ctrl+S)" />
                                  </tooltip>
                               </Button>
+                              <Button fx:id="diffResultXmlButton" onAction="#handleDiffResultXml" styleClass="secondary-button" text="Compare XML">
+                                 <tooltip>
+                                    <Tooltip text="Compare SOAP template with processed result" />
+                                 </tooltip>
+                              </Button>
                               <Button fx:id="copyResultXmlButton" onAction="#handleCopyResultXml" styleClass="secondary-button" text="Copy XML" />
                               <Button fx:id="editResultXmlButton" onAction="#handleEditResultXml" styleClass="secondary-button" text="Edit XML" />
                               <Button fx:id="formatResultXmlButton" onAction="#handleFormatResultXml" styleClass="secondary-button" text="Format XML" />

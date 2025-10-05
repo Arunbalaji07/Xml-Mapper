@@ -45,6 +45,9 @@ public class EventHandlerManagerImpl implements EventHandlerManager {
     
     @Autowired
     private FindService findService;
+    
+    @Autowired
+    private DiffService diffService;
 
     // UI Components - injected by main controller
     private ProgressBar progressBar;
@@ -332,5 +335,46 @@ public class EventHandlerManagerImpl implements EventHandlerManager {
         findService.showFindDialog(primaryStage);
         
         updateStatus("Find dialog opened");
+    }
+    
+    @Override
+    public void handleShowDiffComparison(Stage primaryStage) {
+        logger.debug("Handling show diff comparison request");
+        
+        try {
+            // Get SOAP XML and Result XML content
+            String soapXmlContent = editorManager.getSoapXmlEditor().getTextContent();
+            String resultXmlContent = editorManager.getResultXmlEditor().getTextContent();
+            
+            // Validate content
+            if (soapXmlContent == null || soapXmlContent.trim().isEmpty()) {
+                alertService.showWarningAlert("No SOAP XML", "Please load or enter SOAP XML template first.");
+                updateStatus("Diff comparison cancelled - no SOAP XML");
+                return;
+            }
+            
+            if (resultXmlContent == null || resultXmlContent.trim().isEmpty()) {
+                alertService.showWarningAlert("No Result XML", "Please process XML first to generate result XML.");
+                updateStatus("Diff comparison cancelled - no result XML");
+                return;
+            }
+            
+            // Show diff dialog
+            diffService.showDiffDialog(
+                primaryStage,
+                "Original SOAP XML Template",
+                soapXmlContent,
+                "Processed Result XML",
+                resultXmlContent
+            );
+            
+            updateStatus("Diff comparison opened");
+            logger.info("Diff comparison dialog opened successfully");
+            
+        } catch (Exception e) {
+            logger.error("Error opening diff comparison", e);
+            alertService.showErrorAlert("Diff Error", "Failed to open diff comparison: " + e.getMessage());
+            updateStatus("Diff comparison failed");
+        }
     }
 }
