@@ -16,17 +16,19 @@ public class XmlProcessingResult {
     /**
      * Default constructor
      */
-    public XmlProcessingResult() {}
+    public XmlProcessingResult() {
+    }
 
     /**
      * Constructor for backward compatibility
-     * @param processedXml The processed XML content
-     * @param unmappedSoapTags List of unmapped SOAP tags
+     *
+     * @param processedXml       The processed XML content
+     * @param unmappedSoapTags   List of unmapped SOAP tags
      * @param totalTagsProcessed Total number of tags processed
-     * @param mappedTagsCount Number of successfully mapped tags
+     * @param mappedTagsCount    Number of successfully mapped tags
      */
-    public XmlProcessingResult(String processedXml, List<XmlTag> unmappedSoapTags, 
-                              int totalTagsProcessed, int mappedTagsCount) {
+    public XmlProcessingResult(String processedXml, List<XmlTag> unmappedSoapTags,
+                               int totalTagsProcessed, int mappedTagsCount) {
         this.processedXml = processedXml;
         this.unmappedSoapTags = unmappedSoapTags;
         this.unmappedRawTags = new java.util.ArrayList<>(); // Initialize empty list
@@ -36,14 +38,15 @@ public class XmlProcessingResult {
 
     /**
      * Full constructor with both unmapped lists
-     * @param processedXml The processed XML content
-     * @param unmappedSoapTags List of unmapped SOAP tags
-     * @param unmappedRawTags List of unmapped raw tags
+     *
+     * @param processedXml       The processed XML content
+     * @param unmappedSoapTags   List of unmapped SOAP tags
+     * @param unmappedRawTags    List of unmapped raw tags
      * @param totalTagsProcessed Total number of tags processed
-     * @param mappedTagsCount Number of successfully mapped tags
+     * @param mappedTagsCount    Number of successfully mapped tags
      */
-    public XmlProcessingResult(String processedXml, List<XmlTag> unmappedSoapTags, 
-                              List<XmlTag> unmappedRawTags, int totalTagsProcessed, int mappedTagsCount) {
+    public XmlProcessingResult(String processedXml, List<XmlTag> unmappedSoapTags,
+                               List<XmlTag> unmappedRawTags, int totalTagsProcessed, int mappedTagsCount) {
         this.processedXml = processedXml;
         this.unmappedSoapTags = unmappedSoapTags;
         this.unmappedRawTags = unmappedRawTags;
@@ -62,6 +65,7 @@ public class XmlProcessingResult {
 
     /**
      * Get unmapped tags (for backward compatibility)
+     *
      * @return List of unmapped SOAP tags
      */
     public List<XmlTag> getUnmappedTags() {
@@ -70,6 +74,7 @@ public class XmlProcessingResult {
 
     /**
      * Set unmapped tags (for backward compatibility)
+     *
      * @param unmappedTags List of unmapped tags
      */
     public void setUnmappedTags(List<XmlTag> unmappedTags) {
@@ -110,6 +115,7 @@ public class XmlProcessingResult {
 
     /**
      * Get count of unmapped tags (backward compatibility)
+     *
      * @return Number of unmapped SOAP tags
      */
     public int getUnmappedTagsCount() {
@@ -118,6 +124,7 @@ public class XmlProcessingResult {
 
     /**
      * Get count of unmapped SOAP tags
+     *
      * @return Number of unmapped SOAP tags
      */
     public int getUnmappedSoapTagsCount() {
@@ -126,6 +133,7 @@ public class XmlProcessingResult {
 
     /**
      * Get count of unmapped raw tags
+     *
      * @return Number of unmapped raw tags
      */
     public int getUnmappedRawTagsCount() {

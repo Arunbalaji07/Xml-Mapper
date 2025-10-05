@@ -15,9 +15,9 @@ import java.util.regex.Pattern;
  * Follows Single Responsibility Principle by focusing only on syntax highlighting
  */
 public class XmlSyntaxHighlighter {
-    
+
     private static final Logger logger = LoggingConfig.getLogger(XmlSyntaxHighlighter.class);
-    
+
     // XML syntax patterns
     private static final String[] XML_KEYWORDS = {};
     private static final String KEYWORD_PATTERN = "\\b(" + String.join("|", XML_KEYWORDS) + ")\\b";
@@ -33,68 +33,69 @@ public class XmlSyntaxHighlighter {
 
     private static final Pattern XML_PATTERN = Pattern.compile(
             "(?<COMMENT>" + COMMENT_PATTERN + ")"
-            + "|(?<CDATA>" + CDATA_PATTERN + ")"
-            + "|(?<XMLDECL>" + XML_DECLARATION_PATTERN + ")"
-            + "|(?<ELEMENTCLOSE>" + ELEMENT_CLOSE_PATTERN + ")"
-            + "|(?<ELEMENTSELFCLOSE>" + ELEMENT_SELF_CLOSE_PATTERN + ")"
-            + "|(?<ELEMENTOPEN>" + ELEMENT_OPEN_PATTERN + ")"
-            + "|(?<ELEMENTEND>" + ELEMENT_END_PATTERN + ")"
-            + "|(?<ATTRIBUTE>" + ATTRIBUTE_PATTERN + ")"
-            + "|(?<STRING>" + STRING_PATTERN + ")"
-            + "|(?<KEYWORD>" + KEYWORD_PATTERN + ")",
+                    + "|(?<CDATA>" + CDATA_PATTERN + ")"
+                    + "|(?<XMLDECL>" + XML_DECLARATION_PATTERN + ")"
+                    + "|(?<ELEMENTCLOSE>" + ELEMENT_CLOSE_PATTERN + ")"
+                    + "|(?<ELEMENTSELFCLOSE>" + ELEMENT_SELF_CLOSE_PATTERN + ")"
+                    + "|(?<ELEMENTOPEN>" + ELEMENT_OPEN_PATTERN + ")"
+                    + "|(?<ELEMENTEND>" + ELEMENT_END_PATTERN + ")"
+                    + "|(?<ATTRIBUTE>" + ATTRIBUTE_PATTERN + ")"
+                    + "|(?<STRING>" + STRING_PATTERN + ")"
+                    + "|(?<KEYWORD>" + KEYWORD_PATTERN + ")",
             Pattern.DOTALL
     );
 
     /**
      * Compute syntax highlighting for XML text
+     *
      * @param text The XML text to highlight
      * @return StyleSpans for syntax highlighting
      */
     public StyleSpans<Collection<String>> computeHighlighting(String text) {
         logger.debug("Computing syntax highlighting for text of length: {}", text.length());
-        
+
         StyleSpansBuilder<Collection<String>> spansBuilder = new StyleSpansBuilder<>();
         int lastEnd = 0;
-        
+
         // First, find all comments and mark them as priority
         Pattern commentPattern = Pattern.compile("<!--.*?-->", Pattern.DOTALL);
         Matcher commentMatcher = commentPattern.matcher(text);
-        
+
         java.util.List<int[]> commentRanges = new java.util.ArrayList<>();
         while (commentMatcher.find()) {
             commentRanges.add(new int[]{commentMatcher.start(), commentMatcher.end()});
         }
-        
+
         logger.debug("Found {} comment ranges", commentRanges.size());
-        
+
         // Process all matches, but skip content inside comments
         Matcher matcher = XML_PATTERN.matcher(text);
-        
+
         while (matcher.find()) {
             int start = matcher.start();
             int end = matcher.end();
-            
+
             // Check if this match is inside a comment
             boolean insideComment = commentRanges.stream()
                     .anyMatch(range -> start >= range[0] && end <= range[1]);
-            
+
             if (insideComment) {
                 continue; // Skip highlighting inside comments
             }
-            
+
             String styleClass = getStyleClass(matcher);
-            
+
             if (styleClass != null) {
                 spansBuilder.add(Collections.emptyList(), start - lastEnd);
                 spansBuilder.add(Collections.singleton(styleClass), end - start);
                 lastEnd = end;
             }
         }
-        
+
         // Add comments with their own styling
         lastEnd = 0;
         StyleSpansBuilder<Collection<String>> finalBuilder = new StyleSpansBuilder<>();
-        
+
         for (int[] commentRange : commentRanges) {
             if (commentRange[0] > lastEnd) {
                 // Add non-comment content before this comment
@@ -102,23 +103,23 @@ public class XmlSyntaxHighlighter {
                 StyleSpans<Collection<String>> beforeSpans = highlightNonCommentText(beforeComment);
                 finalBuilder.addAll(beforeSpans);
             }
-            
+
             // Add the comment
             finalBuilder.add(Collections.singleton("xml-comment"), commentRange[1] - commentRange[0]);
             lastEnd = commentRange[1];
         }
-        
+
         // Add remaining non-comment content
         if (lastEnd < text.length()) {
             String remaining = text.substring(lastEnd);
             StyleSpans<Collection<String>> remainingSpans = highlightNonCommentText(remaining);
             finalBuilder.addAll(remainingSpans);
         }
-        
+
         logger.debug("Syntax highlighting computation completed");
         return finalBuilder.create();
     }
-    
+
     /**
      * Get CSS style class for matched pattern (including comments)
      */
@@ -135,7 +136,7 @@ public class XmlSyntaxHighlighter {
         if (matcher.group("KEYWORD") != null) return "xml-keyword";
         return null;
     }
-    
+
     /**
      * Get CSS style class for matched pattern (excluding comments)
      */
@@ -151,40 +152,40 @@ public class XmlSyntaxHighlighter {
         if (matcher.group("KEYWORD") != null) return "xml-keyword";
         return null;
     }
-    
+
     /**
      * Highlight non-comment text
      */
     private StyleSpans<Collection<String>> highlightNonCommentText(String text) {
         StyleSpansBuilder<Collection<String>> spansBuilder = new StyleSpansBuilder<>();
         int lastEnd = 0;
-        
+
         // Create pattern without comments
         Pattern nonCommentPattern = Pattern.compile(
-            "(?<CDATA>" + CDATA_PATTERN + ")"
-            + "|(?<XMLDECL>" + XML_DECLARATION_PATTERN + ")"
-            + "|(?<ELEMENTCLOSE>" + ELEMENT_CLOSE_PATTERN + ")"
-            + "|(?<ELEMENTSELFCLOSE>" + ELEMENT_SELF_CLOSE_PATTERN + ")"
-            + "|(?<ELEMENTOPEN>" + ELEMENT_OPEN_PATTERN + ")"
-            + "|(?<ELEMENTEND>" + ELEMENT_END_PATTERN + ")"
-            + "|(?<ATTRIBUTE>" + ATTRIBUTE_PATTERN + ")"
-            + "|(?<STRING>" + STRING_PATTERN + ")"
-            + "|(?<KEYWORD>" + KEYWORD_PATTERN + ")",
-            Pattern.DOTALL
+                "(?<CDATA>" + CDATA_PATTERN + ")"
+                        + "|(?<XMLDECL>" + XML_DECLARATION_PATTERN + ")"
+                        + "|(?<ELEMENTCLOSE>" + ELEMENT_CLOSE_PATTERN + ")"
+                        + "|(?<ELEMENTSELFCLOSE>" + ELEMENT_SELF_CLOSE_PATTERN + ")"
+                        + "|(?<ELEMENTOPEN>" + ELEMENT_OPEN_PATTERN + ")"
+                        + "|(?<ELEMENTEND>" + ELEMENT_END_PATTERN + ")"
+                        + "|(?<ATTRIBUTE>" + ATTRIBUTE_PATTERN + ")"
+                        + "|(?<STRING>" + STRING_PATTERN + ")"
+                        + "|(?<KEYWORD>" + KEYWORD_PATTERN + ")",
+                Pattern.DOTALL
         );
-        
+
         Matcher matcher = nonCommentPattern.matcher(text);
-        
+
         while (matcher.find()) {
             String styleClass = getStyleClassNonComment(matcher);
-            
+
             if (styleClass != null) {
                 spansBuilder.add(Collections.emptyList(), matcher.start() - lastEnd);
                 spansBuilder.add(Collections.singleton(styleClass), matcher.end() - matcher.start());
                 lastEnd = matcher.end();
             }
         }
-        
+
         spansBuilder.add(Collections.emptyList(), text.length() - lastEnd);
         return spansBuilder.create();
     }

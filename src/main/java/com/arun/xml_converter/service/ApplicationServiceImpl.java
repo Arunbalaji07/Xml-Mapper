@@ -15,34 +15,34 @@ import org.springframework.stereotype.Service;
  */
 @Service
 public class ApplicationServiceImpl implements ApplicationService {
-    
+
     private static final Logger logger = LoggingConfig.getLogger(ApplicationServiceImpl.class);
-    
+
     @Autowired
     private XmlProcessor xmlProcessor;
-    
+
     @Autowired
     private XmlValidator xmlValidator;
-    
+
     private boolean initialized = false;
 
     @Override
     public XmlProcessingResult processXmlConversion(String rawXml, String soapXml) throws Exception {
         logger.info("Starting XML conversion process");
-        
+
         if (!initialized) {
             throw new IllegalStateException("Application service not initialized");
         }
-        
+
         // Validate inputs
         if (!validateXmlForProcessing(rawXml, "Raw XML")) {
             throw new IllegalArgumentException("Invalid Raw XML content");
         }
-        
+
         if (!validateXmlForProcessing(soapXml, "SOAP XML")) {
             throw new IllegalArgumentException("Invalid SOAP XML content");
         }
-        
+
         try {
             XmlProcessingResult result = xmlProcessor.processXmlMapping(rawXml, soapXml);
             logger.info("XML conversion completed successfully");
@@ -56,26 +56,26 @@ public class ApplicationServiceImpl implements ApplicationService {
     @Override
     public boolean validateXmlForProcessing(String xmlContent, String xmlType) {
         logger.debug("Validating {} for processing", xmlType);
-        
+
         if (xmlContent == null || xmlContent.trim().isEmpty()) {
             logger.warn("{} content is null or empty", xmlType);
             return false;
         }
-        
+
         // Check if content is just placeholder
         String trimmed = xmlContent.trim();
-        if (trimmed.equals("<!-- Enter your raw XML here -->") || 
-            trimmed.equals("<!-- Enter your SOAP XML template here -->")) {
+        if (trimmed.equals("<!-- Enter your raw XML here -->") ||
+                trimmed.equals("<!-- Enter your SOAP XML template here -->")) {
             logger.warn("{} content is placeholder text", xmlType);
             return false;
         }
-        
+
         XmlValidator.ValidationResult result = xmlValidator.validateXmlWithDetails(xmlContent);
         if (!result.isValid()) {
             logger.warn("{} validation failed: {}", xmlType, result.errorMessage());
             return false;
         }
-        
+
         logger.debug("{} validation successful", xmlType);
         return true;
     }
@@ -83,15 +83,15 @@ public class ApplicationServiceImpl implements ApplicationService {
     @Override
     public void initialize() {
         logger.info("Initializing Application Service");
-        
+
         if (xmlProcessor == null) {
             throw new IllegalStateException("XmlProcessor not injected");
         }
-        
+
         if (xmlValidator == null) {
             throw new IllegalStateException("XmlValidator not injected");
         }
-        
+
         initialized = true;
         logger.info("Application Service initialized successfully");
     }
@@ -102,7 +102,7 @@ public class ApplicationServiceImpl implements ApplicationService {
         initialized = false;
         logger.info("Application Service shutdown completed");
     }
-    
+
     /**
      * Check if the service is initialized
      */

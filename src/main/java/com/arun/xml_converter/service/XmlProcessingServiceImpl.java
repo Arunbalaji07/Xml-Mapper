@@ -31,47 +31,47 @@ import java.util.List;
  */
 @Service
 public class XmlProcessingServiceImpl implements XmlProcessor {
-    
+
     private static final Logger logger = LoggingConfig.getLogger(XmlProcessingServiceImpl.class);
-    
+
     @Autowired
     private XmlValidator xmlValidator;
-    
+
     @Autowired
     private XmlFormatter xmlFormatter;
 
     @Override
     public XmlProcessingResult processXmlMapping(String rawXml, String soapXml) throws Exception {
         logger.info("Starting XML mapping process");
-        logger.debug("Raw XML length: {}, SOAP XML length: {}", 
-                    rawXml != null ? rawXml.length() : 0, 
-                    soapXml != null ? soapXml.length() : 0);
-        
+        logger.debug("Raw XML length: {}, SOAP XML length: {}",
+                rawXml != null ? rawXml.length() : 0,
+                soapXml != null ? soapXml.length() : 0);
+
         try {
             // Create line number trackers for both XMLs
             XmlLineNumberTracker rawXmlTracker = new XmlLineNumberTracker(rawXml);
             XmlLineNumberTracker soapXmlTracker = new XmlLineNumberTracker(soapXml);
-            
+
             // Reset usage tracking for fresh processing
             rawXmlTracker.resetUsageTracking();
             soapXmlTracker.resetUsageTracking();
-            
+
             ProcessResult result = replaceSoapXmlValuesWithTrackers(soapXml, rawXml, rawXmlTracker, soapXmlTracker);
-            
+
             // Get unmapped tags directly as XmlTag objects
             List<XmlTag> unmappedSoapTags = result.unmappedSoapTags();
             List<XmlTag> unmappedRawTags = result.unmappedRawTags();
-            
+
             // Calculate statistics correctly
             int totalSoapTags = countTotalLeafTags(soapXml);
             int unmappedSoapCount = result.unmappedSoapTags().size();
             int mappedCount = Math.max(0, totalSoapTags - unmappedSoapCount);
-            
-            logger.info("XML mapping completed - Total SOAP tags: {}, Mapped: {}, Unmapped SOAP: {}, Unmapped Raw: {}", 
-                       totalSoapTags, mappedCount, unmappedSoapCount, result.unmappedRawTags().size());
-            
+
+            logger.info("XML mapping completed - Total SOAP tags: {}, Mapped: {}, Unmapped SOAP: {}, Unmapped Raw: {}",
+                    totalSoapTags, mappedCount, unmappedSoapCount, result.unmappedRawTags().size());
+
             return new XmlProcessingResult(result.finalXml(), unmappedSoapTags, unmappedRawTags, totalSoapTags, mappedCount);
-            
+
         } catch (Exception e) {
             logger.error("Error processing XML mapping", e);
             throw new Exception("Error processing XML: " + e.getMessage(), e);
@@ -83,22 +83,22 @@ public class XmlProcessingServiceImpl implements XmlProcessor {
         // Create line number trackers
         XmlLineNumberTracker rawXmlTracker = new XmlLineNumberTracker(rawXml);
         XmlLineNumberTracker soapXmlTracker = new XmlLineNumberTracker(soapXml);
-        
+
         // Reset usage tracking for fresh processing
         rawXmlTracker.resetUsageTracking();
         soapXmlTracker.resetUsageTracking();
-        
+
         return replaceSoapXmlValuesWithTrackers(soapXml, rawXml, rawXmlTracker, soapXmlTracker);
     }
 
     /**
      * Replace values in SOAP XML with values from raw XML (with line number trackers)
      */
-    private ProcessResult replaceSoapXmlValuesWithTrackers(String soapXml, String rawXml, 
-                                                         XmlLineNumberTracker rawXmlTracker, 
-                                                         XmlLineNumberTracker soapXmlTracker) throws Exception {
+    private ProcessResult replaceSoapXmlValuesWithTrackers(String soapXml, String rawXml,
+                                                           XmlLineNumberTracker rawXmlTracker,
+                                                           XmlLineNumberTracker soapXmlTracker) throws Exception {
         logger.debug("Starting SOAP XML value replacement");
-        
+
         List<XmlTag> unmappedSoapTags = new ArrayList<>();
         List<XmlTag> unmappedRawTags = new ArrayList<>();
         DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
@@ -108,7 +108,7 @@ public class XmlProcessingServiceImpl implements XmlProcessor {
         // Clean the XML content before parsing
         String cleanedRawXml = xmlValidator.cleanXmlContent(rawXml.trim());
         String cleanedSoapXml = xmlValidator.cleanXmlContent(soapXml.trim());
-        
+
         if (cleanedRawXml.isEmpty() || cleanedSoapXml.isEmpty()) {
             throw new Exception("Invalid XML content - no valid XML found after cleaning");
         }
@@ -134,14 +134,14 @@ public class XmlProcessingServiceImpl implements XmlProcessor {
         for (XmlTag rawTag : rawLeafTags) {
             boolean foundInSoap = soapLeafTags.stream()
                     .anyMatch(soapTag -> rawTag.getTagName().equalsIgnoreCase(soapTag.getTagName()));
-            
+
             if (!foundInSoap) {
                 unmappedRawTags.add(rawTag);
             }
         }
 
-        logger.debug("Found {} unmapped SOAP tags and {} unmapped raw tags", 
-                    unmappedSoapTags.size(), unmappedRawTags.size());
+        logger.debug("Found {} unmapped SOAP tags and {} unmapped raw tags",
+                unmappedSoapTags.size(), unmappedRawTags.size());
 
         // Convert SOAP back to string
         String result = documentToString(soapDoc);
@@ -167,7 +167,7 @@ public class XmlProcessingServiceImpl implements XmlProcessor {
         // Remove standalone attribute from XML declaration if present
         String result = writer.toString();
         result = result.replaceFirst("\\s+standalone=\"no\"", "");
-        
+
         // Use compact formatting for processed XML output
         try {
             return xmlFormatter.formatXmlCompact(result);
@@ -180,9 +180,9 @@ public class XmlProcessingServiceImpl implements XmlProcessor {
     /**
      * Map nodes recursively and track unmapped SOAP tags
      */
-    private void mapNodesWithUnmappedTracking(Element rawNode, Element soapNode, 
-                                            List<XmlTag> unmappedSoapTags, String parentPath,
-                                            XmlLineNumberTracker soapXmlTracker) {
+    private void mapNodesWithUnmappedTracking(Element rawNode, Element soapNode,
+                                              List<XmlTag> unmappedSoapTags, String parentPath,
+                                              XmlLineNumberTracker soapXmlTracker) {
         NodeList soapChildren = soapNode.getChildNodes();
         String soapNodeName = soapNode.getLocalName() != null ? soapNode.getLocalName() : soapNode.getNodeName();
         String currentPath = parentPath.isEmpty() ? soapNodeName : parentPath + " > " + soapNodeName;
@@ -209,22 +209,22 @@ public class XmlProcessingServiceImpl implements XmlProcessor {
                 } else {
                     // Tag not found in raw XML - clear the value and add to unmapped list
                     String originalValue = soapElem.getTextContent() != null ? soapElem.getTextContent().trim() : "";
-                    
+
                     // Clear the content since no matching tag found in raw XML
                     soapElem.setTextContent("");
                     logger.debug("Cleared value for unmapped SOAP tag '{}' (original value: '{}')", soapTag, originalValue);
-                    
+
                     // Get line number from SOAP XML tracker
                     int lineNumber = soapXmlTracker.findLineNumberInContext(soapTag, originalValue, currentPath);
-                    
+
                     // Add to unmapped list with original value and line number for reporting
                     XmlTag unmappedTag = new XmlTag(soapTag, originalValue, currentPath, currentPath + "/" + soapTag, lineNumber);
-                    
+
                     // Check if already added to avoid duplicates
                     boolean alreadyExists = unmappedSoapTags.stream()
-                            .anyMatch(existing -> existing.getTagName().equals(soapTag) && 
-                                                existing.getParentPath().equals(currentPath));
-                    
+                            .anyMatch(existing -> existing.getTagName().equals(soapTag) &&
+                                    existing.getParentPath().equals(currentPath));
+
                     if (!alreadyExists) {
                         unmappedSoapTags.add(unmappedTag);
                         logger.debug("Added unmapped SOAP tag: {} at path: {} line: {} (value cleared in result)", soapTag, currentPath, lineNumber);
@@ -280,7 +280,7 @@ public class XmlProcessingServiceImpl implements XmlProcessor {
     private void collectLeafTagsWithFullInfo(Element element, List<XmlTag> leafTags, String parentPath, XmlLineNumberTracker tracker) {
         NodeList children = element.getChildNodes();
         boolean hasElementChildren = false;
-        
+
         // Check if this element has child elements
         for (int i = 0; i < children.getLength(); i++) {
             if (children.item(i).getNodeType() == Node.ELEMENT_NODE) {
@@ -288,10 +288,10 @@ public class XmlProcessingServiceImpl implements XmlProcessor {
                 break;
             }
         }
-        
+
         String tagName = element.getLocalName() != null ? element.getLocalName() : element.getNodeName();
         String currentPath = parentPath.isEmpty() ? tagName : parentPath + " > " + tagName;
-        
+
         if (!hasElementChildren) {
             // This is a leaf element
             String value = element.getTextContent() != null ? element.getTextContent().trim() : "";
@@ -318,7 +318,7 @@ public class XmlProcessingServiceImpl implements XmlProcessor {
             if (cleanedXml.isEmpty()) {
                 return 0;
             }
-            
+
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             factory.setNamespaceAware(true);
             DocumentBuilder builder = factory.newDocumentBuilder();
@@ -336,7 +336,7 @@ public class XmlProcessingServiceImpl implements XmlProcessor {
     private int countLeafElements(Element element) {
         NodeList children = element.getChildNodes();
         boolean hasElementChildren = false;
-        
+
         // Check if this element has child elements
         for (int i = 0; i < children.getLength(); i++) {
             if (children.item(i).getNodeType() == Node.ELEMENT_NODE) {
@@ -344,7 +344,7 @@ public class XmlProcessingServiceImpl implements XmlProcessor {
                 break;
             }
         }
-        
+
         if (!hasElementChildren) {
             // This is a leaf element
             return 1;

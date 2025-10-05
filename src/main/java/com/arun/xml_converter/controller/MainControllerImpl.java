@@ -12,7 +12,6 @@ import javafx.scene.control.*;
 import javafx.scene.input.KeyCode;
 import javafx.scene.input.KeyCodeCombination;
 import javafx.scene.input.KeyCombination;
-import javafx.scene.input.KeyEvent;
 import javafx.scene.layout.VBox;
 import org.slf4j.Logger;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -25,14 +24,14 @@ import java.util.ResourceBundle;
 /**
  * Main controller for the XML Converter application
  * Refactored using modular components following SOLID principles
- * 
+ * <p>
  * This controller acts as a coordinator, delegating responsibilities to:
  * - EditorManager: Manages XML code editors
- * - TableManager: Manages unmapped tags tables  
+ * - TableManager: Manages unmapped tags tables
  * - NavigationManager: Handles navigation between tabs and tags
  * - EventHandlerManager: Processes FXML event handlers
  * - StageManager: Manages JavaFX stage lifecycle
- * 
+ * <p>
  * BENEFITS OF MODULARIZATION:
  * - Single Responsibility: Each manager has one focused responsibility
  * - Open/Closed: Easy to extend without modifying existing code
@@ -48,74 +47,107 @@ public class MainControllerImpl implements Initializable, UIController {
     // Modular Components - Following Dependency Injection Principle
     @Autowired
     private EditorManager editorManager;
-    
+
     @Autowired
     private TableManager tableManager;
-    
+
     @Autowired
     private NavigationManager navigationManager;
-    
+
     @Autowired
     private EventHandlerManager eventHandlerManager;
-    
+
     @Autowired
     private StageManager stageManager;
 
     // FXML Components - UI Elements
-    @FXML private TabPane mainTabPane;
-    @FXML private Tab rawXmlTab;
-    @FXML private Tab soapXmlTab;
-    @FXML private Tab resultsTab;
-    
-    @FXML private VBox rawXmlContainer;
-    @FXML private VBox soapXmlContainer;
-    @FXML private VBox resultsContainer;
-    
-    @FXML private Button loadRawXmlButton;
-    @FXML private Button nextToSoapButton;
-    @FXML private Button loadSoapXmlButton;
-    @FXML private Button processXmlButton;
-    @FXML private Button backToRawButton;
-    @FXML private Button formatRawXmlButton;
-    @FXML private Button formatSoapXmlButton;
-    @FXML private Button saveResultXmlButton;
-    @FXML private Button copyResultXmlButton;
-    @FXML private Button editResultXmlButton;
-    @FXML private Button formatResultXmlButton;
-    
-    @FXML private Label statusLabel;
-    @FXML private ProgressBar progressBar;
-    @FXML private Label mappingStatsLabel;
-    
-    @FXML private TableView<XmlTag> unmappedSoapTagsTable;
-    @FXML private TableColumn<XmlTag, String> soapTagNameColumn;
-    @FXML private TableColumn<XmlTag, String> soapTagValueColumn;
-    @FXML private TableColumn<XmlTag, String> soapParentPathColumn;
-    @FXML private TableColumn<XmlTag, Integer> soapLineNumberColumn;
-    
-    @FXML private TableView<XmlTag> unmappedRawTagsTable;
-    @FXML private TableColumn<XmlTag, String> rawTagNameColumn;
-    @FXML private TableColumn<XmlTag, String> rawTagValueColumn;
-    @FXML private TableColumn<XmlTag, String> rawParentPathColumn;
-    @FXML private TableColumn<XmlTag, Integer> rawLineNumberColumn;
-    
-    @FXML private Label unmappedSoapStatsLabel;
-    @FXML private Label unmappedRawStatsLabel;
+    @FXML
+    private TabPane mainTabPane;
+    @FXML
+    private Tab rawXmlTab;
+    @FXML
+    private Tab soapXmlTab;
+    @FXML
+    private Tab resultsTab;
+
+    @FXML
+    private VBox rawXmlContainer;
+    @FXML
+    private VBox soapXmlContainer;
+    @FXML
+    private VBox resultsContainer;
+
+    @FXML
+    private Button loadRawXmlButton;
+    @FXML
+    private Button nextToSoapButton;
+    @FXML
+    private Button loadSoapXmlButton;
+    @FXML
+    private Button processXmlButton;
+    @FXML
+    private Button backToRawButton;
+    @FXML
+    private Button formatRawXmlButton;
+    @FXML
+    private Button formatSoapXmlButton;
+    @FXML
+    private Button saveResultXmlButton;
+    @FXML
+    private Button copyResultXmlButton;
+    @FXML
+    private Button editResultXmlButton;
+    @FXML
+    private Button formatResultXmlButton;
+
+    @FXML
+    private Label statusLabel;
+    @FXML
+    private ProgressBar progressBar;
+    @FXML
+    private Label mappingStatsLabel;
+
+    @FXML
+    private TableView<XmlTag> unmappedSoapTagsTable;
+    @FXML
+    private TableColumn<XmlTag, String> soapTagNameColumn;
+    @FXML
+    private TableColumn<XmlTag, String> soapTagValueColumn;
+    @FXML
+    private TableColumn<XmlTag, String> soapParentPathColumn;
+    @FXML
+    private TableColumn<XmlTag, Integer> soapLineNumberColumn;
+
+    @FXML
+    private TableView<XmlTag> unmappedRawTagsTable;
+    @FXML
+    private TableColumn<XmlTag, String> rawTagNameColumn;
+    @FXML
+    private TableColumn<XmlTag, String> rawTagValueColumn;
+    @FXML
+    private TableColumn<XmlTag, String> rawParentPathColumn;
+    @FXML
+    private TableColumn<XmlTag, Integer> rawLineNumberColumn;
+
+    @FXML
+    private Label unmappedSoapStatsLabel;
+    @FXML
+    private Label unmappedRawStatsLabel;
 
     @Override
     public void initialize(URL location, ResourceBundle resources) {
         logger.info("Initializing Modular Main Controller");
-        
+
         // Initialize modular components
         initializeComponents();
-        
+
         // Initially disable tabs except the first one
         soapXmlTab.setDisable(true);
         resultsTab.setDisable(true);
-        
+
         // Setup keyboard shortcuts
         setupKeyboardShortcuts();
-        
+
         logger.debug("Main Controller initialization completed");
     }
 
@@ -124,10 +156,10 @@ public class MainControllerImpl implements Initializable, UIController {
      */
     private void setupKeyboardShortcuts() {
         logger.debug("Setting up keyboard shortcuts");
-        
+
         // Create Ctrl+S shortcut for saving
         KeyCombination ctrlS = new KeyCodeCombination(KeyCode.S, KeyCombination.CONTROL_DOWN);
-        
+
         // Add key event handler to the main tab pane
         mainTabPane.setOnKeyPressed(event -> {
             if (ctrlS.match(event)) {
@@ -139,10 +171,10 @@ public class MainControllerImpl implements Initializable, UIController {
                 }
             }
         });
-        
+
         // Make sure the tab pane can receive focus for key events
         mainTabPane.setFocusTraversable(true);
-        
+
         logger.debug("Keyboard shortcuts setup completed");
     }
 
@@ -152,33 +184,33 @@ public class MainControllerImpl implements Initializable, UIController {
      */
     private void initializeComponents() {
         logger.debug("Initializing modular components");
-        
+
         // Initialize editors
         editorManager.initializeEditors();
-        
+
         // Initialize tables with navigation callback
         tableManager.initializeTables(
-            unmappedSoapTagsTable, soapTagNameColumn, soapTagValueColumn, 
-            soapParentPathColumn, soapLineNumberColumn,
-            unmappedRawTagsTable, rawTagNameColumn, rawTagValueColumn, 
-            rawParentPathColumn, rawLineNumberColumn,
-            this::navigateToTag
+                unmappedSoapTagsTable, soapTagNameColumn, soapTagValueColumn,
+                soapParentPathColumn, soapLineNumberColumn,
+                unmappedRawTagsTable, rawTagNameColumn, rawTagValueColumn,
+                rawParentPathColumn, rawLineNumberColumn,
+                this::navigateToTag
         );
-        
+
         // Setup tab navigation
         navigationManager.setupTabNavigation(mainTabPane);
-        
+
         // Initialize event handler manager with UI components
         if (eventHandlerManager instanceof EventHandlerManagerImpl) {
             ((EventHandlerManagerImpl) eventHandlerManager).initializeUIComponents(
-                progressBar, processXmlButton, statusLabel, mappingStatsLabel,
-                unmappedSoapStatsLabel, unmappedRawStatsLabel
+                    progressBar, processXmlButton, statusLabel, mappingStatsLabel,
+                    unmappedSoapStatsLabel, unmappedRawStatsLabel
             );
         }
-        
+
         // Add editors to containers after initialization
         editorManager.addEditorsToContainers(rawXmlContainer, soapXmlContainer, resultsContainer);
-        
+
         logger.debug("All modular components initialized successfully");
     }
 
@@ -190,7 +222,7 @@ public class MainControllerImpl implements Initializable, UIController {
 
     // FXML Event Handlers - All delegated to EventHandlerManager
     // This demonstrates the Delegation Pattern and Single Responsibility Principle
-    
+
     @FXML
     private void handleLoadRawXml() {
         logger.debug("Delegating load raw XML to EventHandlerManager");
@@ -308,16 +340,16 @@ public class MainControllerImpl implements Initializable, UIController {
      */
     public void cleanup() {
         logger.info("Cleaning up Modular Main Controller resources");
-        
+
         // Cleanup all modular components
         if (editorManager != null) {
             editorManager.cleanup();
         }
-        
+
         if (stageManager != null) {
             stageManager.cleanup();
         }
-        
+
         logger.info("Modular Main Controller cleanup completed");
     }
 }

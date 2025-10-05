@@ -24,33 +24,33 @@ import java.nio.charset.StandardCharsets;
  */
 @Service
 public class XmlFormattingService implements XmlFormatter {
-    
+
     private static final Logger logger = LoggingConfig.getLogger(XmlFormattingService.class);
-    
+
     @Autowired
     private XmlValidator xmlValidator;
-    
+
     @Override
     public String formatXml(String xmlContent) throws Exception {
         if (xmlContent == null || xmlContent.trim().isEmpty()) {
             logger.warn("Cannot format null or empty XML content");
             return xmlContent;
         }
-        
+
         logger.debug("Formatting XML content of length: {}", xmlContent.length());
-        
+
         String cleanedXml = xmlValidator.cleanXmlContent(xmlContent.trim());
         if (cleanedXml.isEmpty()) {
             logger.warn("No valid XML found for formatting, returning original content");
             return xmlContent;
         }
-        
+
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             factory.setNamespaceAware(true);
             DocumentBuilder builder = factory.newDocumentBuilder();
             org.w3c.dom.Document document = builder.parse(new ByteArrayInputStream(cleanedXml.getBytes(StandardCharsets.UTF_8)));
-            
+
             StringWriter writer = new StringWriter();
             Transformer transformer = TransformerFactory.newInstance().newTransformer();
             transformer.setOutputProperty(OutputKeys.INDENT, "yes");
@@ -61,14 +61,14 @@ public class XmlFormattingService implements XmlFormatter {
             // Prevent extra whitespace
             transformer.setOutputProperty(OutputKeys.STANDALONE, "no");
             transformer.transform(new DOMSource(document), new StreamResult(writer));
-            
+
             // Remove standalone attribute from XML declaration if present
             String result = writer.toString();
             result = result.replaceFirst("\\s+standalone=\"no\"", "");
-            
+
             // For regular formatting, keep some readability (don't remove all blank lines)
             result = cleanupFormattedXmlReadable(result);
-            
+
             logger.debug("XML formatting completed successfully");
             return result;
         } catch (Exception e) {
@@ -77,28 +77,28 @@ public class XmlFormattingService implements XmlFormatter {
             return formatXmlSimple(xmlContent);
         }
     }
-    
+
     @Override
     public String formatXmlCompact(String xmlContent) throws Exception {
         if (xmlContent == null || xmlContent.trim().isEmpty()) {
             logger.warn("Cannot format null or empty XML content");
             return xmlContent;
         }
-        
+
         logger.debug("Formatting XML content compactly of length: {}", xmlContent.length());
-        
+
         String cleanedXml = xmlValidator.cleanXmlContent(xmlContent.trim());
         if (cleanedXml.isEmpty()) {
             logger.warn("No valid XML found for compact formatting, returning original content");
             return xmlContent;
         }
-        
+
         try {
             DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             factory.setNamespaceAware(true);
             DocumentBuilder builder = factory.newDocumentBuilder();
             org.w3c.dom.Document document = builder.parse(new ByteArrayInputStream(cleanedXml.getBytes(StandardCharsets.UTF_8)));
-            
+
             StringWriter writer = new StringWriter();
             Transformer transformer = TransformerFactory.newInstance().newTransformer();
             transformer.setOutputProperty(OutputKeys.INDENT, "yes");
@@ -108,14 +108,14 @@ public class XmlFormattingService implements XmlFormatter {
             transformer.setOutputProperty(OutputKeys.ENCODING, "UTF-8");
             transformer.setOutputProperty(OutputKeys.STANDALONE, "no");
             transformer.transform(new DOMSource(document), new StreamResult(writer));
-            
+
             // Remove standalone attribute from XML declaration if present
             String result = writer.toString();
             result = result.replaceFirst("\\s+standalone=\"no\"", "");
-            
+
             // For compact formatting, remove ALL blank lines
             result = cleanupFormattedXmlCompact(result);
-            
+
             logger.debug("Compact XML formatting completed successfully");
             return result;
         } catch (Exception e) {
@@ -130,7 +130,7 @@ public class XmlFormattingService implements XmlFormatter {
         // This method will be implemented in the editor component
         throw new UnsupportedOperationException("This method should be implemented by the editor component");
     }
-    
+
     /**
      * Cleanup formatted XML for readability (keeps some spacing)
      */
@@ -138,39 +138,39 @@ public class XmlFormattingService implements XmlFormatter {
         if (xml == null || xml.trim().isEmpty()) {
             return xml;
         }
-        
+
         // Normalize line endings
         xml = xml.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
-        
+
         // Remove excessive blank lines but keep some for readability
         String[] lines = xml.split("\n");
         StringBuilder cleaned = new StringBuilder();
         boolean previousLineWasEmpty = false;
-        
+
         for (String line : lines) {
             String trimmedLine = line.trim();
             boolean currentLineIsEmpty = trimmedLine.isEmpty();
-            
+
             // Skip consecutive empty lines (keep only one for readability)
             if (currentLineIsEmpty && previousLineWasEmpty) {
                 continue;
             }
-            
+
             cleaned.append(line).append("\n");
             previousLineWasEmpty = currentLineIsEmpty;
         }
-        
+
         String result = cleaned.toString();
-        
+
         // Clean up trailing whitespace
         result = result.replaceAll("\\s+$", "");
         if (!result.isEmpty() && !result.endsWith("\n")) {
             result += "\n";
         }
-        
+
         return result;
     }
-    
+
     /**
      * Cleanup formatted XML for compact output (removes all blank lines)
      */
@@ -178,14 +178,14 @@ public class XmlFormattingService implements XmlFormatter {
         if (xml == null || xml.trim().isEmpty()) {
             return xml;
         }
-        
+
         // Normalize line endings
         xml = xml.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
-        
+
         // Remove ALL blank lines for compact output
         String[] lines = xml.split("\n");
         StringBuilder cleaned = new StringBuilder();
-        
+
         for (String line : lines) {
             String trimmedLine = line.trim();
             // Only keep lines that have actual XML content
@@ -193,18 +193,18 @@ public class XmlFormattingService implements XmlFormatter {
                 cleaned.append(line).append("\n");
             }
         }
-        
+
         String result = cleaned.toString();
-        
+
         // Clean up trailing whitespace
         result = result.replaceAll("\\s+$", "");
         if (!result.isEmpty() && !result.endsWith("\n")) {
             result += "\n";
         }
-        
+
         return result;
     }
-    
+
     /**
      * Comprehensive cleanup of formatted XML (legacy method)
      */
@@ -212,14 +212,14 @@ public class XmlFormattingService implements XmlFormatter {
         if (xml == null || xml.trim().isEmpty()) {
             return xml;
         }
-        
+
         // First, normalize line endings
         xml = xml.replaceAll("\r\n", "\n").replaceAll("\r", "\n");
-        
+
         // Remove any blank lines between XML elements
         String[] lines = xml.split("\n");
         StringBuilder cleaned = new StringBuilder();
-        
+
         for (String line : lines) {
             String trimmedLine = line.trim();
             // Only keep lines that have actual XML content
@@ -227,18 +227,18 @@ public class XmlFormattingService implements XmlFormatter {
                 cleaned.append(line).append("\n");
             }
         }
-        
+
         String result = cleaned.toString();
-        
+
         // Remove any trailing whitespace and ensure proper ending
         result = result.replaceAll("\\s+$", "");
         if (!result.isEmpty() && !result.endsWith("\n")) {
             result += "\n";
         }
-        
+
         return result;
     }
-    
+
     /**
      * Clean up extra blank lines from formatted XML (legacy method)
      */
@@ -246,55 +246,55 @@ public class XmlFormattingService implements XmlFormatter {
         if (xml == null || xml.trim().isEmpty()) {
             return xml;
         }
-        
+
         // More aggressive cleanup - remove ALL blank lines between XML elements
         String[] lines = xml.split("\r?\n");
         StringBuilder cleaned = new StringBuilder();
-        
+
         for (String line : lines) {
             // Only keep lines that have actual content (not just whitespace)
             if (!line.trim().isEmpty()) {
                 cleaned.append(line).append("\n");
             }
         }
-        
+
         // Remove trailing newlines and ensure single newline at end
         String result = cleaned.toString().replaceAll("\n+$", "");
         if (!result.isEmpty()) {
             result += "\n";
         }
-        
+
         return result;
     }
-    
+
     /**
      * Simple XML formatting as fallback
      */
     private String formatXmlSimple(String xml) {
         logger.debug("Using simple XML formatting as fallback");
-        
+
         try {
             xml = xml.replaceAll(">\\s*<", ">\n<");
-            
+
             String[] lines = xml.split("\n");
             StringBuilder formatted = new StringBuilder();
             int indent = 0;
-            
+
             for (String line : lines) {
                 line = line.trim();
                 if (line.isEmpty()) continue;
-                
+
                 if (line.startsWith("</")) {
                     indent = Math.max(0, indent - 2);
                 }
-                
+
                 formatted.append(" ".repeat(indent)).append(line).append("\n");
-                
+
                 if (line.startsWith("<") && !line.startsWith("</") && !line.endsWith("/>") && !line.contains("</")) {
                     indent += 2;
                 }
             }
-            
+
             // Clean up the result with readable formatting
             String result = formatted.toString().trim();
             return cleanupFormattedXmlReadable(result);
@@ -303,35 +303,35 @@ public class XmlFormattingService implements XmlFormatter {
             return xml;
         }
     }
-    
+
     /**
      * Simple compact XML formatting as fallback
      */
     private String formatXmlSimpleCompact(String xml) {
         logger.debug("Using simple compact XML formatting as fallback");
-        
+
         try {
             xml = xml.replaceAll(">\\s*<", ">\n<");
-            
+
             String[] lines = xml.split("\n");
             StringBuilder formatted = new StringBuilder();
             int indent = 0;
-            
+
             for (String line : lines) {
                 line = line.trim();
                 if (line.isEmpty()) continue;
-                
+
                 if (line.startsWith("</")) {
                     indent = Math.max(0, indent - 2);
                 }
-                
+
                 formatted.append(" ".repeat(indent)).append(line).append("\n");
-                
+
                 if (line.startsWith("<") && !line.startsWith("</") && !line.endsWith("/>") && !line.contains("</")) {
                     indent += 2;
                 }
             }
-            
+
             // Clean up the result with compact formatting (no blank lines)
             String result = formatted.toString().trim();
             return cleanupFormattedXmlCompact(result);

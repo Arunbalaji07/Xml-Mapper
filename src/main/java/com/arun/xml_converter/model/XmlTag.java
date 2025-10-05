@@ -24,10 +24,11 @@ public class XmlTag {
 
     /**
      * Constructor with all fields
-     * @param tagName The name of the XML tag
-     * @param value The text content of the tag
+     *
+     * @param tagName    The name of the XML tag
+     * @param value      The text content of the tag
      * @param parentPath The path to the parent element
-     * @param fullPath The complete path to this element
+     * @param fullPath   The complete path to this element
      */
     public XmlTag(String tagName, String value, String parentPath, String fullPath) {
         this.tagName = tagName;
@@ -40,10 +41,11 @@ public class XmlTag {
 
     /**
      * Constructor with line number
-     * @param tagName The name of the XML tag
-     * @param value The text content of the tag
+     *
+     * @param tagName    The name of the XML tag
+     * @param value      The text content of the tag
      * @param parentPath The path to the parent element
-     * @param fullPath The complete path to this element
+     * @param fullPath   The complete path to this element
      * @param lineNumber The line number where this tag appears in the XML
      */
     public XmlTag(String tagName, String value, String parentPath, String fullPath, int lineNumber) {
@@ -110,7 +112,7 @@ public class XmlTag {
         if (o == null || getClass() != o.getClass()) return false;
         XmlTag xmlTag = (XmlTag) o;
         return Objects.equals(tagName, xmlTag.tagName) &&
-               Objects.equals(parentPath, xmlTag.parentPath);
+                Objects.equals(parentPath, xmlTag.parentPath);
     }
 
     @Override

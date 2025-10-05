@@ -16,21 +16,21 @@ import java.nio.file.Files;
  */
 @Service
 public class FileOperationsService implements FileOperations {
-    
+
     private static final Logger logger = LoggingConfig.getLogger(FileOperationsService.class);
-    
+
     @Override
     public String loadXmlFromFile(File file) throws Exception {
         logger.info("Loading XML from file: {}", file.getAbsolutePath());
-        
+
         if (file == null || !file.exists()) {
             throw new IllegalArgumentException("File does not exist: " + (file != null ? file.getAbsolutePath() : "null"));
         }
-        
+
         if (!file.canRead()) {
             throw new IllegalArgumentException("Cannot read file: " + file.getAbsolutePath());
         }
-        
+
         try {
             String content = Files.readString(file.toPath());
             logger.debug("Successfully loaded XML content of length: {}", content.length());
@@ -40,19 +40,19 @@ public class FileOperationsService implements FileOperations {
             throw new Exception("Failed to load file: " + e.getMessage(), e);
         }
     }
-    
+
     @Override
     public void saveXmlToFile(String xmlContent, File file) throws Exception {
         logger.info("Saving XML to file: {}", file.getAbsolutePath());
-        
+
         if (xmlContent == null) {
             throw new IllegalArgumentException("XML content cannot be null");
         }
-        
+
         if (file == null) {
             throw new IllegalArgumentException("File cannot be null");
         }
-        
+
         try {
             // Create parent directories if they don't exist
             File parentDir = file.getParentFile();
@@ -62,7 +62,7 @@ public class FileOperationsService implements FileOperations {
                     throw new Exception("Failed to create parent directories");
                 }
             }
-            
+
             Files.writeString(file.toPath(), xmlContent);
             logger.debug("Successfully saved XML content of length: {}", xmlContent.length());
         } catch (Exception e) {
@@ -70,64 +70,64 @@ public class FileOperationsService implements FileOperations {
             throw new Exception("Failed to save file: " + e.getMessage(), e);
         }
     }
-    
+
     @Override
     public File showXmlFileChooser(String title, Object parentWindow) {
         logger.debug("Showing file chooser dialog: {}", title);
-        
+
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle(title);
         fileChooser.getExtensionFilters().add(
-            new FileChooser.ExtensionFilter("XML Files", "*.xml")
+                new FileChooser.ExtensionFilter("XML Files", "*.xml")
         );
         fileChooser.getExtensionFilters().add(
-            new FileChooser.ExtensionFilter("All Files", "*.*")
+                new FileChooser.ExtensionFilter("All Files", "*.*")
         );
-        
+
         Stage stage = null;
         if (parentWindow instanceof Stage) {
             stage = (Stage) parentWindow;
         }
-        
+
         File selectedFile = fileChooser.showOpenDialog(stage);
-        
+
         if (selectedFile != null) {
             logger.debug("File selected: {}", selectedFile.getAbsolutePath());
         } else {
             logger.debug("No file selected");
         }
-        
+
         return selectedFile;
     }
-    
+
     /**
      * Show save file chooser dialog
      */
     public File showSaveFileChooser(String title, Object parentWindow) {
         logger.debug("Showing save file chooser dialog: {}", title);
-        
+
         FileChooser fileChooser = new FileChooser();
         fileChooser.setTitle(title);
         fileChooser.getExtensionFilters().add(
-            new FileChooser.ExtensionFilter("XML Files", "*.xml")
+                new FileChooser.ExtensionFilter("XML Files", "*.xml")
         );
         fileChooser.getExtensionFilters().add(
-            new FileChooser.ExtensionFilter("All Files", "*.*")
+                new FileChooser.ExtensionFilter("All Files", "*.*")
         );
-        
+
         Stage stage = null;
         if (parentWindow instanceof Stage) {
             stage = (Stage) parentWindow;
         }
-        
+
         File selectedFile = fileChooser.showSaveDialog(stage);
-        
+
         if (selectedFile != null) {
             logger.debug("Save file selected: {}", selectedFile.getAbsolutePath());
         } else {
             logger.debug("No save file selected");
         }
-        
+
         return selectedFile;
     }
 }

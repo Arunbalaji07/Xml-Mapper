@@ -10,18 +10,20 @@ import org.springframework.context.annotation.Configuration;
  */
 @Configuration
 public class LoggingConfig {
-    
+
     /**
      * Create a logger factory bean for dependency injection
+     *
      * @return Logger factory
      */
     @Bean
     public org.slf4j.ILoggerFactory loggerFactory() {
         return LoggerFactory.getILoggerFactory();
     }
-    
+
     /**
      * Utility method to create logger for a class
+     *
      * @param clazz The class to create logger for
      * @return Logger instance
      */
