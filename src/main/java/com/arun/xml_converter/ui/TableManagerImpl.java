@@ -101,14 +101,19 @@ public class TableManagerImpl implements TableManager {
                 int totalMapped = result.getMappedTagsCount();
                 int soapUnmapped = result.getUnmappedSoapTagsCount();
                 int rawUnmapped = result.getUnmappedRawTagsCount();
+                int totalSoapTags = result.getTotalSoapTagsCount();
+                int totalRawTags = result.getTotalRawTagsCount();
 
-                // Calculate total tags correctly (mapped + unmapped from both sides, but avoid double counting)
+                // Calculate total tags correctly
                 int totalTags = totalMapped + soapUnmapped + rawUnmapped;
 
-                // Calculate percentages based on total tags
+                // Calculate percentages correctly:
+                // - Overall mapping percentage based on total tags
+                // - SOAP unmapped percentage based on total SOAP tags
+                // - Raw unmapped percentage based on total Raw tags
                 double mappingPercentage = totalTags > 0 ? (double) totalMapped / totalTags * 100 : 0;
-                double soapUnmappedPercentage = totalTags > 0 ? (double) soapUnmapped / totalTags * 100 : 0;
-                double rawUnmappedPercentage = totalTags > 0 ? (double) rawUnmapped / totalTags * 100 : 0;
+                double soapUnmappedPercentage = totalSoapTags > 0 ? (double) soapUnmapped / totalSoapTags * 100 : 0;
+                double rawUnmappedPercentage = totalRawTags > 0 ? (double) rawUnmapped / totalRawTags * 100 : 0;
 
                 // Create comprehensive statistics text with success rate
                 String successRating = mappingPercentage >= 80 ? "Excellent" :
@@ -117,11 +122,11 @@ public class TableManagerImpl implements TableManager {
 
                 String statsText = String.format(
                         "Mapping Statistics: %d/%d tags mapped (%.1f%% - %s) | " +
-                                "SOAP Unmapped: %d (%.1f%%) | Raw Unmapped: %d (%.1f%%) | " +
+                                "SOAP Unmapped: %d/%d (%.1f%%) | Raw Unmapped: %d/%d (%.1f%%) | " +
                                 "Total Tags: %d | Success Rate: %s",
                         totalMapped, totalTags, mappingPercentage, successRating,
-                        soapUnmapped, soapUnmappedPercentage,
-                        rawUnmapped, rawUnmappedPercentage,
+                        soapUnmapped, totalSoapTags, soapUnmappedPercentage,
+                        rawUnmapped, totalRawTags, rawUnmappedPercentage,
                         totalTags, successRating
                 );
 

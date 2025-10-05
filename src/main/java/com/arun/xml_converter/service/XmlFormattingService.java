@@ -66,8 +66,8 @@ public class XmlFormattingService implements XmlFormatter {
             String result = writer.toString();
             result = result.replaceFirst("\\s+standalone=\"no\"", "");
 
-            // For regular formatting, keep some readability (don't remove all blank lines)
-            result = cleanupFormattedXmlReadable(result);
+            // For regular formatting, remove blank lines for clean output
+            result = cleanupFormattedXmlCompact(result);
 
             logger.debug("XML formatting completed successfully");
             return result;
@@ -295,9 +295,9 @@ public class XmlFormattingService implements XmlFormatter {
                 }
             }
 
-            // Clean up the result with readable formatting
+            // Clean up the result with compact formatting (no blank lines)
             String result = formatted.toString().trim();
-            return cleanupFormattedXmlReadable(result);
+            return cleanupFormattedXmlCompact(result);
         } catch (Exception e) {
             logger.error("Simple XML formatting also failed: {}", e.getMessage());
             return xml;

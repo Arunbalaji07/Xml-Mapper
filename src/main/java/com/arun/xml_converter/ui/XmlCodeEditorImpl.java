@@ -155,7 +155,7 @@ public class XmlCodeEditorImpl extends CodeArea implements CodeEditor, XmlFormat
 
         try {
             String formatted = xmlFormatter.formatXml(text);
-            replaceText(formatted);
+            setContent(formatted);
             logger.debug("XML formatting in editor completed successfully");
         } catch (Exception e) {
             logger.error("Failed to format XML in editor: {}", e.getMessage());

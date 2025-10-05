@@ -64,13 +64,19 @@ public class XmlProcessingServiceImpl implements XmlProcessor {
 
             // Calculate statistics correctly
             int totalSoapTags = countTotalLeafTags(soapXml);
+            int totalRawTags = countTotalLeafTags(rawXml);
             int unmappedSoapCount = result.unmappedSoapTags().size();
             int mappedCount = Math.max(0, totalSoapTags - unmappedSoapCount);
 
-            logger.info("XML mapping completed - Total SOAP tags: {}, Mapped: {}, Unmapped SOAP: {}, Unmapped Raw: {}",
-                    totalSoapTags, mappedCount, unmappedSoapCount, result.unmappedRawTags().size());
+            logger.info("XML mapping completed - Total SOAP tags: {}, Total Raw tags: {}, Mapped: {}, Unmapped SOAP: {}, Unmapped Raw: {}",
+                    totalSoapTags, totalRawTags, mappedCount, unmappedSoapCount, result.unmappedRawTags().size());
 
-            return new XmlProcessingResult(result.finalXml(), unmappedSoapTags, unmappedRawTags, totalSoapTags, mappedCount);
+            // Create result with all the necessary data
+            XmlProcessingResult processingResult = new XmlProcessingResult(result.finalXml(), unmappedSoapTags, unmappedRawTags, totalSoapTags, mappedCount);
+            processingResult.setTotalSoapTagsCount(totalSoapTags);
+            processingResult.setTotalRawTagsCount(totalRawTags);
+            
+            return processingResult;
 
         } catch (Exception e) {
             logger.error("Error processing XML mapping", e);

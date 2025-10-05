@@ -12,6 +12,8 @@ public class XmlProcessingResult {
     private List<XmlTag> unmappedRawTags;
     private int totalTagsProcessed;
     private int mappedTagsCount;
+    private int totalSoapTagsCount;
+    private int totalRawTagsCount;
 
     /**
      * Default constructor
@@ -138,6 +140,42 @@ public class XmlProcessingResult {
      */
     public int getUnmappedRawTagsCount() {
         return unmappedRawTags != null ? unmappedRawTags.size() : 0;
+    }
+
+    /**
+     * Get total count of SOAP tags
+     *
+     * @return Total number of SOAP tags
+     */
+    public int getTotalSoapTagsCount() {
+        return totalSoapTagsCount;
+    }
+
+    /**
+     * Set total count of SOAP tags
+     *
+     * @param totalSoapTagsCount Total number of SOAP tags
+     */
+    public void setTotalSoapTagsCount(int totalSoapTagsCount) {
+        this.totalSoapTagsCount = totalSoapTagsCount;
+    }
+
+    /**
+     * Get total count of raw tags
+     *
+     * @return Total number of raw tags
+     */
+    public int getTotalRawTagsCount() {
+        return totalRawTagsCount;
+    }
+
+    /**
+     * Set total count of raw tags
+     *
+     * @param totalRawTagsCount Total number of raw tags
+     */
+    public void setTotalRawTagsCount(int totalRawTagsCount) {
+        this.totalRawTagsCount = totalRawTagsCount;
     }
 
     @Override
